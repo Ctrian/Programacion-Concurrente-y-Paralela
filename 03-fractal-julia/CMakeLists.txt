@@ -4,7 +4,7 @@ project(FractalJulia)
 
 # Habilita instrucciones AVX2 con GCC/Clang para los archivos C++ del proyecto.
 # El modo SIMD requiere una CPU compatible; no hay detección automática.
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mavx2")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mavx2 -fopenmp")
 
 find_package(fmt CONFIG REQUIRED)
 find_package(SFML COMPONENTS Graphics Window System CONFIG REQUIRED)
@@ -15,6 +15,7 @@ main.cpp
 fractal-serial.cpp
 palette.cpp
 fractal-simd.cpp
+fractal-openmp.cpp
 )
 
 target_link_libraries(fractal-julia PRIVATE 

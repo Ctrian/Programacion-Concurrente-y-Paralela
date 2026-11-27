@@ -10,8 +10,8 @@
 
 #include "fractal-simd.h"
 #include "fractal-serial.h"
-
-
+#include "fractal-openmp.h"
+#include <omp.h>
 
 // Región del plano complejo que se muestrea para construir la imagen.
 double x_min = -1.5;
@@ -33,12 +33,24 @@ uint32_t *buffer = nullptr;
 enum class runtime_type{
     SERIAL_I,
     SERIAL_II,
-    SIMD
+    SIMD,
+    OPENMP_REGIONES,
+    OPENMP_FOR
 };
 
 
+int thread_count = 0;
+
 int main()
 {
+
+    #pragma omp parallel 
+    {
+        #pragma omp master
+        {
+            thread_count = omp_get_num_threads();
+        }
+    }
 
     // new[] reserva memoria; esta forma no inicializa los colores.
     buffer = new uint32_t[WIDTH * HEIGHT];
@@ -50,7 +62,7 @@ int main()
     // Texto superior: modo seleccionado, límite de iteraciones y FPS.
     sf::Font font("arial.TTF");
     sf::Text text(font, "Fractal", 24);
-    text.setFillColor(sf::Color::Black);
+    text.setFillColor(sf::Color::White);
     text.setPosition({10,10});
     text.setStyle(sf::Text::Bold);
     
@@ -103,6 +115,12 @@ int main()
                         case sf::Keyboard::Scan::Num3:
                         r_type = runtime_type::SIMD;
                         break;
+                        case sf::Keyboard::Scan::Num4:
+                        r_type = runtime_type::OPENMP_REGIONES;
+                        break;
+                        case sf::Keyboard::Scan::Num5:
+                        r_type = runtime_type::OPENMP_FOR;
+                        break;
                     }
 
                     // Pone todos los bytes a cero: RGBA 00 00 00 00
@@ -127,9 +145,16 @@ int main()
 
         }else if(r_type == runtime_type::SIMD){
             mode = "Julia SIMD";
-            julia_simd(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);
-      
-    }
+            julia_simd(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
+        }
+        else if(r_type == runtime_type::OPENMP_REGIONES){
+            mode = fmt::format("Julia OPENMP ({} threads)", thread_count);
+            julia_openmp_regiones(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
+        }
+        else if(r_type == runtime_type::OPENMP_FOR){
+            mode = fmt::format("Julia OPENMP_FOR ({} threads)", thread_count);
+            julia_openmp_for(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
+        }
     
         // Subir a la textura los colores recién calculados.
         texture.update((const uint8_t *)buffer);
@@ -146,14 +171,14 @@ int main()
         }
 
         // La impresión y el flush en cada frame también influyen en los FPS.
-        std::cout << "FPS: " << fps << std::endl;
+        // std::cout << "FPS: " << fps << std::endl;
 
         // Mostrar el último valor medido; al iniciar fps vale cero.
         auto msg = fmt::format("Fractal: {} | Iteraciones: {} | FPS: {}",
         mode,
         max_iteraciones,fps);
 
-text.setString(msg);
+        text.setString(msg);
 
 
         // Limpiar y dibujar primero el fractal; los textos quedan por encima.
