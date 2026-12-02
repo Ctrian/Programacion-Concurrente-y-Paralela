@@ -5,12 +5,14 @@
 #include <SFML/Audio.hpp>
 #include <SFML/Graphics.hpp>
 
+#include <algorithm>
 #include <complex>
 #include <cstring>
 
 #include "fractal-simd.h"
 #include "fractal-serial.h"
 #include "fractal-openmp.h"
+#include "fractal-openmp-simd.h"
 #include <omp.h>
 
 // Región del plano complejo que se muestrea para construir la imagen.
@@ -35,7 +37,9 @@ enum class runtime_type{
     SERIAL_II,
     SIMD,
     OPENMP_REGIONES,
-    OPENMP_FOR
+    OPENMP_FOR,
+    OPENMP_SIMD_PARALELO,
+    OPENMP_REGIONES_PARALELAS
 };
 
 
@@ -67,7 +71,7 @@ int main()
     text.setStyle(sf::Text::Bold);
     
     // Ayuda de teclado en el borde inferior de la ventana.
-    std::string options = "[1] Serial | [2] Serial_2 | [3] SIMD Up/Down: Iterations";
+    std::string options = "[1] Serial | [2] Serial_2 | [3] SIMD | [4] REGIONES | [5] OpenMP For | [6] SIMD PARALELO | [7] REGIONES PARALELAS Up/Down: Iterations";
     sf::Text text_options(font, options, 20);
     text_options.setFillColor(sf::Color::Blue);
     text_options.setPosition({10, window.getView().getSize().y - 40});
@@ -97,14 +101,13 @@ int main()
                 else if(event -> is <sf::Event::KeyReleased>()){
                     auto evt = event -> getIf<sf::Event::KeyReleased>();
 
-                    // 1/2/3 seleccionan modo; Up/Down suman o restan diez.
-                    // Actualmente no se restringe el valor mínimo ni el máximo.
+                    // Up/Down cambian el límite de 10 en 10, con un mínimo de 0.
                     switch (evt ->scancode){
                         case sf::Keyboard::Scan::Up:
                         max_iteraciones += 10;
                         break;
                         case sf::Keyboard::Scan::Down:
-                        max_iteraciones -= 10;
+                        max_iteraciones = std::max(0, max_iteraciones - 10);
                         break;
                         case sf::Keyboard::Scan::Num1:
                         r_type = runtime_type::SERIAL_I;
@@ -120,6 +123,12 @@ int main()
                         break;
                         case sf::Keyboard::Scan::Num5:
                         r_type = runtime_type::OPENMP_FOR;
+                        break;
+                        case sf::Keyboard::Scan::Num6:
+                        r_type = runtime_type::OPENMP_SIMD_PARALELO;
+                        break;
+                        case sf::Keyboard::Scan::Num7:
+                        r_type = runtime_type::OPENMP_REGIONES_PARALELAS;
                         break;
                     }
 
@@ -155,6 +164,14 @@ int main()
             mode = fmt::format("Julia OPENMP_FOR ({} threads)", thread_count);
             julia_openmp_for(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
         }
+        else if(r_type == runtime_type::OPENMP_SIMD_PARALELO){
+            mode = fmt::format("Julia OPENMP_SIMD_PARALELO ({} threads)", thread_count);
+            julia_serial_simd_paralela(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
+        }
+        else if(r_type == runtime_type::OPENMP_REGIONES_PARALELAS){
+            mode = fmt::format("Julia OPENMP_REGIONES_PARALELAS ({} threads)", thread_count);
+            julia_serial_simd_regiones_paralelas(x_min, y_min, x_max,y_max, WIDTH, HEIGHT, buffer);      
+        }
     
         // Subir a la textura los colores recién calculados.
         texture.update((const uint8_t *)buffer);
@@ -178,7 +195,7 @@ int main()
         mode,
         max_iteraciones,fps);
 
-        text.setString(msg);
+text.setString(msg);
 
 
         // Limpiar y dibujar primero el fractal; los textos quedan por encima.
@@ -198,5 +215,6 @@ int main()
     }
 
     // Pendiente: liberar el arreglo reservado con new[] mediante delete[] buffer.
+    delete[] buffer;
     return 0;
 }

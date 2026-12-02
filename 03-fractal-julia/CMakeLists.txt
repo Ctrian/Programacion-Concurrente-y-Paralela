@@ -16,6 +16,7 @@ fractal-serial.cpp
 palette.cpp
 fractal-simd.cpp
 fractal-openmp.cpp
+fractal-openmp-simd.cpp
 )
 
 target_link_libraries(fractal-julia PRIVATE 
