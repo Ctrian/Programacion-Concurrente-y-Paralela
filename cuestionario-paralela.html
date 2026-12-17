@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Cuestionario de programación paralela</title>
+<style>
+  :root {
+    --paper: #f6f6f0;
+    --white: #fff;
+    --line: #dcded6;
+    --ink: #172a21;
+    --muted: #4e6057;
+    --green: #145c41;
+    --green-dark: #103d2d;
+    --mint: #dcf3e4;
+    --red: #8b332b;
+    --red-bg: #fcedea;
+    --focus: #0967ba;
+    --mono: ui-monospace, "Cascadia Code", "DejaVu Sans Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius: 18px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.56 var(--sans); }
+  button, input { font: inherit; }
+  button { color: inherit; }
+  a { color: var(--green); text-underline-offset: .2em; overflow-wrap: anywhere; }
+  button:enabled { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  h1, h2, p { margin: 0; }
+  h1, h2 { line-height: 1.13; text-wrap: balance; }
+
+  .container { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+  .topbar { border-bottom: 1px solid var(--line); }
+  .topbar-inner { min-height: 71px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; text-align: left; font-weight: 740; }
+  .mark { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; background: var(--green-dark); color: #c7f1b9; font: 700 1rem/1 var(--mono); }
+  .top-meta { color: var(--muted); font: 600 .76rem/1.4 var(--mono); }
+  main { padding-block: 54px 60px; min-height: calc(100vh - 146px); }
+  .footer { padding-block: 19px 25px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 82px); align-items: center; }
+  .eyebrow { color: var(--green); font: 650 .76rem/1.4 var(--mono); letter-spacing: .055em; text-transform: uppercase; }
+  .hero h1 { font-size: clamp(2.55rem, 5.1vw, 4.45rem); letter-spacing: -.075em; line-height: 1.02; text-wrap: initial; margin-block: 13px 19px; }
+  .hero p:not(.eyebrow) { color: var(--muted); max-width: 53ch; }
+  .terminal { min-width: 0; border-radius: var(--radius); background: #152a22; color: #e9f7ed; overflow: hidden; box-shadow: 0 13px 27px #183d2720; }
+  .terminal-bar { padding: 12px 18px; border-bottom: 1px solid #455e52; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #c0d3c6; font: .75rem/1.4 var(--mono); }
+  .terminal-dots { display: flex; gap: 6px; }
+  .terminal-dots i { width: 7px; height: 7px; border-radius: 50%; background: #85a597; }
+  .terminal pre { margin: 0; padding: 20px 21px; overflow-x: auto; font: .84rem/1.76 var(--mono); }
+  .terminal pre span { color: #aef0bd; }
+  .terminal-output { padding: 11px 20px 13px; border-top: 1px solid #455e52; color: #d4fbb9; font: .77rem/1.4 var(--mono); }
+  .terminal-output b { color: #b3c8b8; margin-right: .65em; font-weight: 400; }
+
+  .levels { margin-top: clamp(35px, 5.5vw, 66px); }
+  .section-heading { margin-bottom: 19px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 7px 18px; }
+  .section-heading h2 { font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.045em; }
+  .section-heading p { color: var(--muted); font-size: .9rem; }
+  .level-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+  .level-card { display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+  .level-card-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 17px; }
+  .level-icon { display: flex; align-items: end; justify-content: center; gap: 3px; width: 42px; height: 42px; padding-bottom: 11px; border-radius: 12px; background: var(--badge); color: var(--badge-ink); }
+  .level-icon i { width: 4px; background: currentColor; border-radius: 2px; height: 7px; }
+  .level-icon i:nth-child(2) { height: 12px; }
+  .level-icon i:nth-child(3) { height: 17px; }
+  .facil { --badge: #dff4e6; --badge-ink: #195c43; }
+  .facil .level-icon i:nth-child(n+2), .medio .level-icon i:nth-child(3) { opacity: .27; }
+  .medio { --badge: #f7edcd; --badge-ink: #77551a; }
+  .dificil { --badge: #fae6dc; --badge-ink: #884936; }
+  .level-count { color: var(--muted); font: .74rem/1.4 var(--mono); text-align: right; }
+  .level-card h3 { margin: 0 0 6px; font-size: 1.44rem; letter-spacing: -.035em; }
+  .level-card p { color: var(--muted); font-size: .91rem; margin-bottom: 21px; flex: 1; }
+
+  .button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 45px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 15px; background: var(--white); color: var(--green-dark); font-size: .91rem; font-weight: 680; }
+  .button:hover:enabled { border-color: var(--green); background: var(--mint); }
+  .button.primary { color: var(--white); background: var(--green-dark); border-color: var(--green-dark); }
+  .button.primary:hover:enabled { background: var(--green); }
+  .button:disabled { color: #55665e; background: #e9ece6; border-color: #dee2d9; cursor: default; }
+  .level-card .button { justify-content: space-between; }
+  .button.back { margin-bottom: 22px; background: transparent; }
+
+  .quiz-layout { display: grid; grid-template-columns: minmax(0, 1fr) 258px; gap: 22px; align-items: start; }
+  .question-panel, .sidebar, .result-panel { padding: clamp(19px, 3.3vw, 35px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); min-width: 0; }
+  .question-meta { margin-bottom: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .difficulty, .topic { padding: 4px 9px; border-radius: 6px; background: var(--badge); color: var(--badge-ink); font: 600 .76rem/1.35 var(--mono); }
+  .topic { background: #eef1eb; color: var(--muted); }
+  .question-panel h1 { font-size: clamp(1.3rem, 3vw, 1.85rem); letter-spacing: -.035em; line-height: 1.23; text-wrap: initial; overflow-wrap: anywhere; }
+  .snippet { margin-top: 17px; background: #152a22; color: #effbf1; border-radius: 11px; overflow: hidden; }
+  .snippet-label { color: #c0d3c6; padding: 8px 14px; border-bottom: 1px solid #455e52; font: .75rem/1.4 var(--mono); }
+  .snippet pre { overflow-x: auto; margin: 0; padding: 13px 14px 15px; tab-size: 4; font: .84rem/1.58 var(--mono); }
+  .snippet code, .terminal code { font: inherit; }
+  .choices { border: 0; min-inline-size: 0; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+  .choice { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 9px; align-items: start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+  .choice:hover:has(input:enabled), .choice.is-selected { background: #eff7ef; border-color: var(--green); }
+  .choice.is-correct { background: var(--mint); border-color: var(--green); }
+  .choice.is-wrong { background: var(--red-bg); border-color: var(--red); }
+  .choice:has(input:disabled) { cursor: default; }
+  .choice input { margin: .3em 0 0; accent-color: var(--green); cursor: inherit; }
+  .choice-letter { font: 700 .85rem/1.8 var(--mono); color: var(--muted); }
+  .choice-value { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .94rem; }
+  .choice-value small { display: block; margin-top: 3px; font-weight: 720; }
+  .feedback { margin-top: 16px; padding: 11px 14px; border-radius: 8px; border-left: 3px solid var(--green); background: #f1f8f1; overflow-wrap: anywhere; }
+  .feedback.wrong { border-color: var(--red); background: #fbf1ee; }
+  .feedback p { margin-top: 4px; font-size: .92rem; }
+  .source { display: inline-block; margin-top: 8px; font: .75rem/1.5 var(--mono); }
+  .question-actions { margin-top: 21px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .question-actions .primary { margin-left: auto; }
+
+  .sidebar { padding: 21px 17px; }
+  .sidebar h2 { font-size: 1.07rem; letter-spacing: -.02em; }
+  .progress-text { margin-top: 6px; color: var(--muted); font-size: .85rem; }
+  progress { appearance: none; display: block; width: 100%; height: 8px; margin-top: 10px; border: 0; border-radius: 10px; background: #e9eee7; overflow: hidden; }
+  progress::-webkit-progress-bar { background: #e9eee7; }
+  progress::-webkit-progress-value { background: var(--green); }
+  progress::-moz-progress-bar { background: var(--green); }
+  .question-nav { margin-top: 16px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .question-nav button { display: grid; min-height: 34px; place-items: center; padding: 3px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); background: var(--white); font: 650 .75rem/1 var(--mono); }
+  .question-nav button:disabled { background: #f5f6f1; }
+  .question-nav button.done { color: var(--green-dark); background: var(--mint); border-color: #b8d9c2; }
+  .question-nav button.missed { color: var(--red); background: var(--red-bg); border-color: #efc4bc; }
+  .question-nav button[aria-current="step"] { border: 2px solid var(--green-dark); }
+
+  .result-panel { width: min(100%, 680px); }
+  .result-panel h1 { margin-block: 8px 12px; font-size: clamp(2.2rem, 5vw, 3.5rem); letter-spacing: -.065em; text-wrap: initial; }
+  .result-panel > p:not(.eyebrow) { color: var(--muted); }
+  .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 22px; }
+  .scoreboard div { min-width: 0; padding: 15px; border-radius: 11px; background: var(--mint); color: var(--green-dark); }
+  .scoreboard div + div { background: var(--red-bg); color: var(--red); }
+  .scoreboard strong { display: block; letter-spacing: -.055em; font-size: clamp(1.65rem, 4vw, 2.35rem); line-height: 1.1; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  @media (max-width: 800px) {
+    .container { width: min(100% - 40px, 680px); }
+    main { padding-block: 34px 39px; }
+    .hero { grid-template-columns: 1fr; }
+    .hero h1 { max-width: 14ch; }
+    .level-card { padding: 16px; }
+    .quiz-layout { grid-template-columns: minmax(0, 1fr) 172px; gap: 12px; }
+    .sidebar { padding: 13px 10px; }
+  }
+  @media (max-width: 590px) {
+    .container { width: calc(100% - 28px); }
+    .topbar-inner { min-height: 61px; }
+    .mark { width: 32px; height: 32px; border-radius: 8px; }
+    .brand { gap: 8px; font-size: .87rem; }
+    .top-meta { font-size: .68rem; text-align: right; }
+    .hero h1 { letter-spacing: -.064em; }
+    .level-grid, .quiz-layout { grid-template-columns: minmax(0, 1fr); }
+    .level-grid { gap: 10px; }
+    .sidebar { padding: 14px; }
+    .question-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .question-nav button { min-height: 42px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <button class="brand" type="button" id="brand" aria-label="Volver al inicio del cuestionario">
+      <span class="mark" aria-hidden="true">&lt;/&gt;</span><span>Programación paralela</span>
+    </button>
+    <span class="top-meta" id="question-total"></span>
+  </div>
+</header>
+
+<main class="container" id="app"></main>
+<footer class="footer"><div class="container">Repaso del repositorio de Programación Distribuida y Paralela</div></footer>
+
+<template id="home">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Cuestionario de opción múltiple</p>
+      <h1 tabindex="-1" data-focus>¿Qué salida produce el código?</h1>
+      <p>Calcula el resultado antes de elegir una respuesta. Practica con C++, AVX y SIMD, el fractal de Julia, OpenMP y MPI.</p>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span>Ejemplo · Reparto en MPI</span>
+      </div>
+      <pre tabindex="0" aria-label="Fragmento de ejemplo"><code>int rango = <span>1</span>, procesos = <span>2</span>;
+int suma_local = <span>0</span>;
+<span>for</span> (int i = rango; i &lt; 8; i += procesos)
+    suma_local += i;</code></pre>
+      <div class="terminal-output"><b>Al terminar el bucle</b> suma_local = 16</div>
+    </div>
+  </section>
+  <section class="levels" aria-labelledby="levels-title">
+    <div class="section-heading">
+      <h2 id="levels-title">Elige un nivel</h2>
+      <p>Una respuesta por pregunta con explicación inmediata.</p>
+    </div>
+    <div class="level-grid"></div>
+  </section>
+</template>
+
+<template id="level-card">
+  <article class="level-card">
+    <div class="level-card-top">
+      <span class="level-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="level-count"></span>
+    </div>
+    <h3></h3>
+    <p></p>
+    <button class="button" type="button"><span></span><span aria-hidden="true">→</span></button>
+  </article>
+</template>
+
+<template id="quiz">
+  <button class="button back" type="button" data-home><span aria-hidden="true">←</span> Niveles</button>
+  <div class="quiz-layout">
+    <section class="question-panel" aria-labelledby="question-prompt">
+      <div class="question-meta"><span class="difficulty"></span><span class="topic"></span></div>
+      <h1 id="question-prompt" tabindex="-1" data-focus></h1>
+      <div class="snippet">
+        <div class="snippet-label"></div>
+        <pre tabindex="0" aria-label="Fragmento de la pregunta"><code></code></pre>
+      </div>
+      <form>
+        <fieldset class="choices">
+          <legend class="sr-only">Elige una respuesta</legend>
+        </fieldset>
+        <div class="question-actions">
+          <button class="button" type="button" data-previous><span aria-hidden="true">←</span> Anterior</button>
+          <button class="button primary" type="submit" data-check disabled>Comprobar respuesta</button>
+          <button class="button primary" type="button" data-next>Siguiente <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </section>
+    <aside class="sidebar" aria-labelledby="progress-heading">
+      <h2 id="progress-heading">Tu progreso</h2>
+      <p class="progress-text" id="progress-text"></p>
+      <progress aria-labelledby="progress-text"></progress>
+      <nav class="question-nav" aria-label="Navegar por las preguntas"></nav>
+    </aside>
+  </div>
+</template>
+
+<template id="choice">
+  <label class="choice">
+    <input type="radio" name="answer">
+    <span class="choice-letter" aria-hidden="true"></span>
+    <span class="choice-value"></span>
+  </label>
+</template>
+
+<template id="feedback">
+  <div class="feedback" tabindex="-1">
+    <strong></strong>
+    <p></p>
+    <a class="source" target="_blank" rel="noopener"></a>
+  </div>
+</template>
+
+<template id="result">
+  <button class="button back" type="button" data-home><span aria-hidden="true">←</span> Niveles</button>
+  <section class="result-panel" aria-labelledby="result-title">
+    <p class="eyebrow"></p>
+    <h1 id="result-title" tabindex="-1" data-focus>Nivel completado</h1>
+    <p class="result-text"></p>
+    <div class="scoreboard">
+      <div><strong data-correct></strong><span>Aciertos</span></div>
+      <div><strong data-missed></strong><span>Errores</span></div>
+    </div>
+    <div class="result-actions">
+      <button class="button primary" type="button" data-review></button>
+      <button class="button" type="button" data-retry>Repetir nivel</button>
+    </div>
+  </section>
+</template>
+
+<script type="application/json" id="questions">[
+  {
+    "id": "s01",
+    "level": "facil",
+    "topic": "Salida y fmt",
+    "prompt": "¿Qué muestra el programa 00-ejemplo en la consola?",
+    "code": "// std::cout \u003c\u003c \"Hello, World!\" \u003c\u003c std::endl;\nfmt::print(\"Hello, World!\\n\");\nreturn 0;",
+    "language": "C++",
+    "options": [
+      "Hello, World! en dos líneas",
+      "Hello, World! en una línea con salto final",
+      "Hello, World! sin salto final",
+      "Hello, World! y luego 0"
+    ],
+    "answer": 1,
+    "explanation": "La instrucción con std::cout está comentada. fmt::print escribe la cadena con un salto de línea y return 0 devuelve el estado de salida.",
+    "source": "00-ejemplo/main.cpp:4"
+  },
+  {
+    "id": "f01",
+    "level": "facil",
+    "topic": "Julia · Índices del búfer",
+    "prompt": "¿En qué índice del búfer se guarda el píxel de columna 5 y fila 3 cuando el ancho es 8?",
+    "code": "int width = 8, i = 5, j = 3;\npixel_buffer[j * width + i] = color;",
+    "language": "C++",
+    "options": [
+      "24",
+      "43",
+      "29",
+      "8"
+    ],
+    "answer": 2,
+    "explanation": "Las tres filas anteriores ocupan 3 × 8 = 24 posiciones. La columna 5 lleva el índice a 29.",
+    "source": "03-fractal-julia/fractal-serial.cpp:64"
+  },
+  {
+    "id": "p01",
+    "level": "facil",
+    "topic": "OpenMP · inicialización",
+    "prompt": "Antes de la primera región paralela, ¿qué valor tiene datos[7]?",
+    "code": "std::vector\u003cint> datos;\nfor (int i = 0; i \u003c 10; i++) {\n    datos.push_back(i);\n}",
+    "language": "C++",
+    "options": [
+      "6",
+      "7",
+      "8",
+      "10"
+    ],
+    "answer": 1,
+    "explanation": "El ciclo agrega los enteros de 0 a 9 en orden y el vector se indexa desde 0.",
+    "source": "04-ejemplo-openmp/main.cpp:52"
+  },
+  {
+    "id": "s02",
+    "level": "facil",
+    "topic": "CMake",
+    "prompt": "¿Cómo se llama el ejecutable que define este fragmento?",
+    "code": "project(Ejemplo00)\nadd_executable(ejemplo00 main.cpp)\ntarget_link_libraries(ejemplo00 PRIVATE fmt::fmt)",
+    "language": "CMake",
+    "options": [
+      "Ejemplo00",
+      "main.cpp",
+      "ejemplo00",
+      "fmt::fmt"
+    ],
+    "answer": 2,
+    "explanation": "El primer argumento de add_executable fija el nombre del destino. project identifica el proyecto y fmt::fmt es una biblioteca enlazada.",
+    "source": "00-ejemplo/CMakeLists.txt:3"
+  },
+  {
+    "id": "f02",
+    "level": "facil",
+    "topic": "Julia · Números complejos",
+    "prompt": "¿Cuál es z₁ para el píxel cuyo punto inicial es z₀ = 0 + 0i, con la constante c del repositorio?",
+    "code": "zₙ₊₁ = zₙ² + c\nc = −0.7 + 0.27015i",
+    "language": "Fórmula",
+    "options": [
+      "0 + 0i",
+      "−0.7 + 0.27015i",
+      "0.7 + 0.27015i",
+      "−0.7 − 0.27015i"
+    ],
+    "answer": 1,
+    "explanation": "El cuadrado de z₀ es cero, así que la primera actualización da z₁ = c.",
+    "source": "03-fractal-julia/fractal-serial.cpp:8"
+  },
+  {
+    "id": "p02",
+    "level": "facil",
+    "topic": "OpenMP · bucle paralelo",
+    "prompt": "En la primera región paralela, ¿cuántas veces se llama a fmt::println dentro del bucle si datos tiene 10 elementos y el equipo tiene dos hilos?",
+    "code": "#pragma omp parallel for num_threads(2)\nfor (int i = 0; i \u003c datos.size(); i++) {\n    int thread_id = omp_get_thread_num();\n    fmt::println(\"My thread_id is {} and datos [{}] = {}\",\n                 thread_id, i, datos[i]);\n}",
+    "language": "C++",
+    "options": [
+      "2",
+      "5",
+      "20",
+      "10"
+    ],
+    "answer": 3,
+    "explanation": "parallel for reparte las 10 iteraciones entre los hilos. Cada iteración ejecuta una llamada.",
+    "source": "04-ejemplo-openmp/main.cpp:57"
+  },
+  {
+    "id": "s03",
+    "level": "facil",
+    "topic": "Ventana SFML",
+    "prompt": "¿Con qué dimensiones y título se crea la ventana de 01-ejemplo?",
+    "code": "sf::RenderWindow window(sf::VideoMode({800, 600}), \"SFML window\");",
+    "language": "C++",
+    "options": [
+      "800 × 600, «SFML window»",
+      "600 × 800, «SFML window»",
+      "1600 × 900, «Dibujo funcion»",
+      "800 × 600, «Dibujo funcion»"
+    ],
+    "answer": 0,
+    "explanation": "El par del modo de video fija ancho y alto en ese orden. El segundo argumento establece el título.",
+    "source": "01-ejemplo/main.cpp:10"
+  },
+  {
+    "id": "f03",
+    "level": "facil",
+    "topic": "Julia · Paleta",
+    "prompt": "Si el modo serial detecta el escape antes del límite con iter = 34 y la paleta tiene 16 entradas, ¿qué índice de color usa?",
+    "code": "int index = iter % PALETTE_SIZE;\nreturn color_ramp[index];",
+    "language": "C++",
+    "options": [
+      "0",
+      "16",
+      "18",
+      "2"
+    ],
+    "answer": 3,
+    "explanation": "El operador % calcula el residuo. Como 34 = 2 × 16 + 2, se elige color_ramp[2].",
+    "source": "03-fractal-julia/fractal-serial.cpp:32"
+  },
+  {
+    "id": "p03",
+    "level": "facil",
+    "topic": "OpenMP · identificadores",
+    "prompt": "En una región paralela con un equipo de exactamente dos hilos, ¿qué valores devuelve omp_get_thread_num() para esos hilos?",
+    "code": "#pragma omp parallel num_threads(2)\n{\n    int thread_id = omp_get_thread_num();\n    // Cada hilo obtiene su identificador.\n}",
+    "language": "C++",
+    "options": [
+      "0 y 1",
+      "1 y 2",
+      "0 y 2",
+      "2 y 2"
+    ],
+    "answer": 0,
+    "explanation": "Los identificadores de hilo dentro del equipo comienzan en 0 y llegan hasta el tamaño del equipo menos 1.",
+    "source": "04-ejemplo-openmp/main.cpp:70"
+  },
+  {
+    "id": "s04",
+    "level": "facil",
+    "topic": "Archivos en SFML",
+    "prompt": "Si la carga de archivos tiene éxito, ¿qué usa el sprite y qué archivo se reproduce?",
+    "code": "const sf::Texture texture(\"image.png\");\nsf::Sprite sprite(texture);\nsf::Music music(\"test.wav\");\nmusic.play();",
+    "language": "C++",
+    "options": [
+      "El sprite usa test.wav y se reproduce image.png",
+      "El sprite usa image.png y se reproduce image.png",
+      "El sprite usa test.wav y se reproduce test.wav",
+      "El sprite usa image.png y se reproduce test.wav"
+    ],
+    "answer": 3,
+    "explanation": "El sprite se construye con la textura de image.png. La llamada music.play() actúa sobre la música abierta desde test.wav.",
+    "source": "01-ejemplo/main.cpp:13"
+  },
+  {
+    "id": "f04",
+    "level": "facil",
+    "topic": "Julia · Eventos de SFML",
+    "prompt": "El programa comienza con max_iteraciones = 10. Sueltas la flecha abajo dos veces y luego la flecha arriba una vez. ¿Qué límite muestra después?",
+    "code": "Up:   max_iteraciones += 10;\nDown: max_iteraciones = std::max(0, max_iteraciones - 10);",
+    "language": "C++",
+    "options": [
+      "10",
+      "0",
+      "−10",
+      "20"
+    ],
+    "answer": 0,
+    "explanation": "La secuencia es 10 → 0 → 0 → 10. std::max mantiene el límite en cero al soltar la flecha abajo una segunda vez.",
+    "source": "03-fractal-julia/main.cpp:101"
+  },
+  {
+    "id": "p04",
+    "level": "facil",
+    "topic": "MPI · rango y tamaño",
+    "prompt": "Se inicia el programa con cuatro procesos. ¿Qué valores se guardan en rango y procesos dentro del proceso de rango 2?",
+    "code": "MPI_Comm_rank(MPI_COMM_WORLD, &rango);\nMPI_Comm_size(MPI_COMM_WORLD, &procesos);",
+    "language": "C++",
+    "options": [
+      "rango = 4, procesos = 2",
+      "rango = 2, procesos = 3",
+      "rango = 2, procesos = 4",
+      "rango = 0, procesos = 4"
+    ],
+    "answer": 2,
+    "explanation": "MPI_Comm_rank devuelve el identificador del proceso dentro del comunicador. MPI_Comm_size devuelve cuántos procesos incluye.",
+    "source": "05-ejemplo-mpi/main.cpp:11"
+  },
+  {
+    "id": "s05",
+    "level": "facil",
+    "topic": "Ciclo de dibujo",
+    "prompt": "Si la ventana sigue abierta, ¿cuál es el orden de las operaciones de dibujo en cada vuelta de 01-ejemplo?",
+    "code": "window.clear();\nwindow.draw(sprite);\nwindow.display();",
+    "language": "C++",
+    "options": [
+      "Presentar → dibujar → limpiar",
+      "Limpiar → dibujar → presentar",
+      "Dibujar → limpiar → presentar",
+      "Limpiar → presentar → dibujar"
+    ],
+    "answer": 1,
+    "explanation": "El ciclo limpia el área de dibujo, dibuja el sprite y presenta el resultado con display().",
+    "source": "01-ejemplo/main.cpp:33"
+  },
+  {
+    "id": "f05",
+    "level": "facil",
+    "topic": "Julia · Carriles AVX",
+    "prompt": "Para i = 3, ¿qué valores quedan en mx al preparar un grupo SIMD?",
+    "code": "__m256 mx = _mm256_set1_ps(i);",
+    "language": "C++",
+    "options": [
+      "[3, 4, 5, 6, 7, 8, 9, 10]",
+      "[3, 3, 3, 3]",
+      "[3, 3, 3, 3, 3, 3, 3, 3]",
+      "[3, 0, 0, 0, 0, 0, 0, 0]"
+    ],
+    "answer": 2,
+    "explanation": "_mm256_set1_ps replica un escalar en los ocho carriles float. En este grupo todos los píxeles comparten la columna 3.",
+    "source": "03-fractal-julia/fractal-simd.cpp:46"
+  },
+  {
+    "id": "p05",
+    "level": "facil",
+    "topic": "MPI · reparto de índices",
+    "prompt": "Con tres procesos, ¿qué valores agrega a su salida el proceso de rango 1?",
+    "code": "for (int i = rango; i \u003c 10; i += procesos) {\n    suma_local += i;\n    salida \u003c\u003c ' ' \u003c\u003c i;\n}",
+    "language": "C++",
+    "options": [
+      "0 3 6 9",
+      "1 4 7",
+      "1 3 5 7 9",
+      "1 4 7 10"
+    ],
+    "answer": 1,
+    "explanation": "El bucle empieza en 1, avanza de tres en tres y se detiene antes de incluir 10.",
+    "source": "05-ejemplo-mpi/main.cpp:20"
+  },
+  {
+    "id": "s06",
+    "level": "facil",
+    "topic": "Paso de muestreo",
+    "prompt": "¿Cuánto vale dx con los límites horizontales y el ancho de 02-ejemplo?",
+    "code": "double x_min = -1, x_max = 1;\n#define WIDTH 1600\n\ndouble dx = (x_max - x_min) / WIDTH;",
+    "language": "C++",
+    "options": [
+      "0",
+      "0.0025",
+      "0.00125",
+      "1.25"
+    ],
+    "answer": 2,
+    "explanation": "La diferencia entre los límites es 2. La división se hace en double y 2/1600 = 0.00125.",
+    "source": "02-ejemplo/main.cpp:21"
+  },
+  {
+    "id": "f06",
+    "level": "facil",
+    "topic": "Biblioteca compartida · Símbolos",
+    "prompt": "Tras compilar el proyecto 02.fractal-dll en Linux, ¿qué nombre de símbolo busca el siguiente comando en la biblioteca compartida?",
+    "code": "nm -D libfractal-julia.so | grep julia_simd",
+    "language": "Bash",
+    "options": [
+      "main",
+      "fractal-julia",
+      "_Z5julia",
+      "julia_simd"
+    ],
+    "answer": 3,
+    "explanation": "El comando filtra julia_simd entre los símbolos dinámicos. Su declaración con extern \"C\" conserva ese nombre de enlace.",
+    "source": "02.fractal-dll/comandos.txt:4"
+  },
+  {
+    "id": "p06",
+    "level": "facil",
+    "topic": "OpenMP · CMake",
+    "prompt": "¿Qué opción añade el proyecto a CMAKE_CXX_FLAGS para compilar con OpenMP?",
+    "code": "find_package(fmt CONFIG REQUIRED)\nset(CMAKE_CXX_FLAGS \"${CMAKE_CXX_FLAGS} …\")",
+    "language": "CMake",
+    "options": [
+      "-pthread",
+      "-mavx2",
+      "-lmpi",
+      "-fopenmp"
+    ],
+    "answer": 3,
+    "explanation": "El CMakeLists.txt agrega -fopenmp a las banderas de C++ y enlaza fmt::fmt para las impresiones.",
+    "source": "04-ejemplo-openmp/CMakeLists.txt:5"
+  },
+  {
+    "id": "s07",
+    "level": "facil",
+    "topic": "Función de intensidad",
+    "prompt": "En el punto (x, y) = (0, 0), ¿qué par (z, rojo) resulta?",
+    "code": "double z = x * x + y * y;\nint rojo = z * 255 / 2;",
+    "language": "C++",
+    "options": [
+      "(0, 0)",
+      "(0, 255)",
+      "(1, 127)",
+      "(2, 255)"
+    ],
+    "answer": 0,
+    "explanation": "Ambos cuadrados valen cero. La fórmula de rojo también da cero.",
+    "source": "02-ejemplo/main.cpp:30"
+  },
+  {
+    "id": "s08",
+    "level": "facil",
+    "topic": "Tamaño del búfer",
+    "prompt": "¿Cuántos elementos de tipo uint32_t se reservan para la imagen?",
+    "code": "#define WIDTH 1600\n#define HEIGHT 900\n\nbuffer = new uint32_t[WIDTH * HEIGHT];",
+    "language": "C++",
+    "options": [
+      "230,400",
+      "1,440,000",
+      "5,760,000",
+      "2,500"
+    ],
+    "answer": 1,
+    "explanation": "Cada posición del búfer corresponde a un píxel. El producto 1600 × 900 es 1,440,000 elementos.",
+    "source": "02-ejemplo/main.cpp:44"
+  },
+  {
+    "id": "s09",
+    "level": "medio",
+    "topic": "Conversión a entero",
+    "prompt": "Si z vale 1.0, ¿qué valor se guarda en rojo?",
+    "code": "double z = 1.0;\nint rojo = z * 255 / 2;",
+    "language": "C++",
+    "options": [
+      "128",
+      "1",
+      "255",
+      "127"
+    ],
+    "answer": 3,
+    "explanation": "La expresión se evalúa en punto flotante y da 127.5. Convertir ese valor a int descarta la parte fraccionaria.",
+    "source": "02-ejemplo/main.cpp:32"
+  },
+  {
+    "id": "f07",
+    "level": "medio",
+    "topic": "Julia · Plano complejo",
+    "prompt": "Para una imagen de 4 × 4 con ambos ejes en [−2, 2], ¿cuál es el punto inicial del último píxel (i = 3, j = 3)?",
+    "code": "dx = (x_max - x_min) / width;\ndy = (y_max - y_min) / height;\nx = x_min + i * dx;\ny = y_max - j * dy;",
+    "language": "C++",
+    "options": [
+      "(2, −2)",
+      "(1, −1)",
+      "(1, 1)",
+      "(−1, 1)"
+    ],
+    "answer": 1,
+    "explanation": "Los dos pasos valen 1. La columna parte de −2 y avanza 3, mientras que la fila parte de 2 y retrocede 3.",
+    "source": "03-fractal-julia/fractal-serial.cpp:48"
+  },
+  {
+    "id": "p07",
+    "level": "medio",
+    "topic": "OpenMP · barrera implícita",
+    "prompt": "¿Qué orden de llamadas a fmt::println garantiza este fragmento del primer bucle paralelo?",
+    "code": "#pragma omp parallel for num_threads(2)\nfor (int i = 0; i \u003c datos.size(); i++) {\n    fmt::println(\"{}\", datos[i]);\n}\nfmt::println(\"lol\");",
+    "language": "C++",
+    "options": [
+      "Los índices se imprimen en orden ascendente y luego se llama a println con lol.",
+      "Se llama primero a println con lol.",
+      "Se completan todas las llamadas del bucle antes de la llamada con lol.",
+      "La llamada con lol puede ocurrir antes de que termine el bucle."
+    ],
+    "answer": 2,
+    "explanation": "Todos los hilos terminan la región paralela antes de que el flujo serial continúe con la llamada que imprime lol. No se garantiza el orden entre las iteraciones.",
+    "source": "04-ejemplo-openmp/main.cpp:57"
+  },
+  {
+    "id": "s10",
+    "level": "medio",
+    "topic": "Coordenadas",
+    "prompt": "Con WIDTH = 1600, HEIGHT = 900 y límites de −1 a 1 en ambos ejes, ¿qué (x, y) corresponde al píxel i = 1200, j = 225?",
+    "code": "double dx = (x_max - x_min) / WIDTH;\ndouble dy = (y_max - y_min) / HEIGHT;\ndouble x = x_min + i * dx;\ndouble y = y_max - j * dy;",
+    "language": "C++",
+    "options": [
+      "(0.5, 0.5)",
+      "(0.5, −0.5)",
+      "(−0.5, 0.5)",
+      "(−0.5, −0.5)"
+    ],
+    "answer": 0,
+    "explanation": "x = −1 + 1200 × (2/1600) = 0.5. y = 1 − 225 × (2/900) = 0.5.",
+    "source": "02-ejemplo/main.cpp:21"
+  },
+  {
+    "id": "f08",
+    "level": "medio",
+    "topic": "Julia · Recurrencia escalar",
+    "prompt": "Para zr = 1, zi = 0.5 y c = −0.7 + 0.27015i, ¿qué valores aproximados se calculan en un paso de Serial II?",
+    "code": "double new_zr = zr * zr - zi * zi + c.real();\ndouble new_zi = 2 * zr * zi + c.imag();",
+    "language": "C++",
+    "options": [
+      "(0.05, 1.27015)",
+      "(0.05, 0.32015)",
+      "(0.55, 1.27015)",
+      "(0.75, 1.00000)"
+    ],
+    "answer": 0,
+    "explanation": "La parte real es 1 − 0.25 − 0.7 = 0.05. La imaginaria es 2 × 1 × 0.5 + 0.27015 = 1.27015. Ambas usan las componentes originales.",
+    "source": "03-fractal-julia/fractal-serial.cpp:85"
+  },
+  {
+    "id": "p08",
+    "level": "medio",
+    "topic": "OpenMP · iteración y planificador",
+    "prompt": "Supón que el equipo tiene dos hilos. ¿Qué se puede asegurar sobre la llamada que imprime los datos del índice 9?",
+    "code": "#pragma omp parallel for num_threads(2)\nfor (int i = 0; i \u003c datos.size(); i++) {\n    int thread_id = omp_get_thread_num();\n    fmt::println(\"My thread_id is {} and datos [{}] = {}\",\n                 thread_id, i, datos[i]);\n}",
+    "language": "C++",
+    "options": [
+      "El texto incluye datos [9] = 9 y la directiva no fija qué hilo ejecuta esa iteración.",
+      "La ejecuta siempre el hilo 1 y el texto incluye datos [9] = 10.",
+      "La ejecuta siempre el hilo 0 y el texto incluye datos [9] = 9.",
+      "Se llama dos veces porque hay dos hilos."
+    ],
+    "answer": 0,
+    "explanation": "La inicialización guardó i en datos[i]. El bucle asigna la iteración 9 a un hilo y la directiva carece de una cláusula schedule que defina la asignación.",
+    "source": "04-ejemplo-openmp/main.cpp:52"
+  },
+  {
+    "id": "s11",
+    "level": "medio",
+    "topic": "Julia · Contrato de la biblioteca",
+    "prompt": "¿Qué llamada a la biblioteca compartida calcula 10 × 6 píxeles con límite de 12 iteraciones y memoria suficiente?",
+    "code": "uint32_t a[60], b[16];\nvoid julia_simd(double x_min, double y_min,\n                double x_max, double y_max,\n                uint32_t width, uint32_t height,\n                int max_iteraciones, uint32_t* pixel_buffer);",
+    "language": "C++",
+    "options": [
+      "julia_simd(-1, -1, 1, 1, 10, 6, 12, b);",
+      "julia_simd(-1, -1, 1, 1, 10, 6, 6, a);",
+      "julia_simd(-1, -1, 1, 1, 10, 6, 12, a);",
+      "julia_simd(-1, -1, 1, 1, 10, 12, 6, a);"
+    ],
+    "answer": 2,
+    "explanation": "El límite es el penúltimo argumento. El último apunta a la memoria reservada por el llamador, que debe tener al menos 10 × 6 = 60 elementos.",
+    "source": "02.fractal-dll/fractal-simd.h:8"
+  },
+  {
+    "id": "f09",
+    "level": "medio",
+    "topic": "Julia · Radio de escape",
+    "prompt": "Con z₀ = 2 + 0i, max_iteraciones = 10 y PALETTE_SIZE = 16, ¿qué devuelve Serial I?",
+    "code": "int iter = 1;\nwhile (iter \u003c max_iteraciones && std::abs(z) \u003c 2.0) {\n    z = z * z + c;\n    iter++;\n}\nif (iter \u003c max_iteraciones) return color_ramp[iter % PALETTE_SIZE];\nreturn 0x000000FF;",
+    "language": "C++",
+    "options": [
+      "color_ramp[0]",
+      "0x000000FF",
+      "color_ramp[2]",
+      "color_ramp[1]"
+    ],
+    "answer": 3,
+    "explanation": "El módulo inicial vale exactamente 2 y la comparación es estricta. El cuerpo se omite y se usa el contador inicial, que vale 1.",
+    "source": "03-fractal-julia/fractal-serial.cpp:21"
+  },
+  {
+    "id": "p09",
+    "level": "medio",
+    "topic": "C++ · recorrido del mapa",
+    "prompt": "Supón que el mapa tiene las claves 0 y 1 al terminar la región paralela. ¿Qué secuencia de claves reemplaza el primer {} de cada llamada a fmt::println?",
+    "code": "for (auto it : datos_map) {\n    fmt::println(\"datos_map [{}] = {}\", it.first, it.second);\n}\nstd::for_each(datos_map.begin(), datos_map.end(),\n    [](const std::pair\u003cint, std::vector\u003cint>>& it) {\n        fmt::println(\"datos_map[{}] = {}\", it.first, it.second);\n    });",
+    "language": "C++",
+    "options": [
+      "0, 0, 1, 1",
+      "1, 0, 1, 0",
+      "0, 1, 1, 0",
+      "0, 1, 0, 1"
+    ],
+    "answer": 3,
+    "explanation": "std::map\u003cint, …> ordena sus claves de menor a mayor de forma predeterminada. Cada recorrido visita primero la clave 0 y luego la 1.",
+    "source": "04-ejemplo-openmp/main.cpp:82"
+  },
+  {
+    "id": "s12",
+    "level": "medio",
+    "topic": "Operaciones por bits",
+    "prompt": "Si rojo vale 127, ¿cuál es el valor hexadecimal de la palabra que se guarda en el búfer?",
+    "code": "int rojo = 127;\nbuffer[j * WIDTH + i] = rojo \u003c\u003c 24 | 0x000000FF;",
+    "language": "C++",
+    "options": [
+      "0x0000007F",
+      "0x7F0000FF",
+      "0xFF00007F",
+      "0x7F000000"
+    ],
+    "answer": 1,
+    "explanation": "127 es 0x7F. El desplazamiento lo coloca en el byte más significativo y el OR fija en 0xFF el byte menos significativo.",
+    "source": "02-ejemplo/main.cpp:34"
+  },
+  {
+    "id": "f10",
+    "level": "medio",
+    "topic": "Julia · Último vector SIMD",
+    "prompt": "Con width = 5, height = 10, i = 3 y j = 8, ¿qué índices del búfer se escriben en el último grupo SIMD?",
+    "code": "for (int it = 0; it \u003c 8; it++) {\n    int index = (j + it) * width + i;\n    if (index \u003c width * height) pixel_buffer[index] = color;\n}",
+    "language": "C++",
+    "options": [
+      "40 y 45",
+      "43, 48, 53 y 58",
+      "43 y 48",
+      "48 y 53"
+    ],
+    "answer": 2,
+    "explanation": "Las únicas filas válidas del grupo son la 8 y la 9. Sus índices son 8 × 5 + 3 = 43 y 9 × 5 + 3 = 48. Los siguientes superan el límite de 50.",
+    "source": "03-fractal-julia/fractal-simd.cpp:134"
+  },
+  {
+    "id": "p10",
+    "level": "medio",
+    "topic": "MPI · sumas parciales",
+    "prompt": "Para cuatro procesos, ¿cuál es la suma parcial de cada rango en orden del 0 al 3?",
+    "code": "for (int i = rango; i \u003c 10; i += procesos) {\n    suma_local += i;\n}",
+    "language": "C++",
+    "options": [
+      "12, 15, 8, 10",
+      "10, 12, 11, 12",
+      "12, 15, 10, 8",
+      "6, 7, 8, 9"
+    ],
+    "answer": 0,
+    "explanation": "Los conjuntos respectivos son {0, 4, 8}, {1, 5, 9}, {2, 6} y {3, 7}. Sus sumas son 12, 15, 8 y 10, en ese orden.",
+    "source": "05-ejemplo-mpi/main.cpp:20"
+  },
+  {
+    "id": "s13",
+    "level": "medio",
+    "topic": "Eventos SFML",
+    "prompt": "Supón que una llamada a pollEvent() devuelve un resultado vacío. ¿Qué hace el flujo a continuación en esa vuelta del ciclo exterior?",
+    "code": "while (window.isOpen()) {\n    while (const std::optional event = window.pollEvent()) {\n        if (event->is\u003csf::Event::Closed>())\n            window.close();\n    }\n    window.clear();\n    window.draw(sprite);\n    window.display();\n}",
+    "language": "C++",
+    "options": [
+      "Sale de main() de inmediato",
+      "Llama a window.close()",
+      "Omite el dibujo y vuelve a consultar isOpen()",
+      "Sale del ciclo de eventos y llega a window.clear()"
+    ],
+    "answer": 3,
+    "explanation": "El resultado vacío hace falsa la condición del while interior. La ejecución continúa con la primera instrucción posterior a ese ciclo.",
+    "source": "01-ejemplo/main.cpp:23"
+  },
+  {
+    "id": "f11",
+    "level": "medio",
+    "topic": "Julia · Bytes RGBA",
+    "prompt": "Si x86 almacena en memoria el resultado de bswap32(0xE01123FF) y SFML lee esos bytes como RGBA, ¿qué secuencia de bytes recibe SFML?",
+    "code": "uint32_t bswap32(uint32_t a) {\n    return ((a & 0x000000FF) \u003c\u003c 24) | ((a & 0x0000FF00) \u003c\u003c 8) |\n           ((a & 0x00FF0000) >> 8) | ((a & 0xFF000000) >> 24);\n}",
+    "language": "C++",
+    "options": [
+      "E0 11 23 FF",
+      "FF 23 11 E0",
+      "E0 23 11 FF",
+      "00 11 23 FF"
+    ],
+    "answer": 0,
+    "explanation": "bswap32 produce el entero 0xFF2311E0. x86 lo almacena en orden little-endian, desde su byte menos significativo. Así SFML recibe E0 11 23 FF.",
+    "source": "03-fractal-julia/palette.cpp:6"
+  },
+  {
+    "id": "p11",
+    "level": "medio",
+    "topic": "MPI · salida global",
+    "prompt": "Con cinco procesos, ¿qué línea sobre la suma total emite el programa y cuántos procesos la emiten?",
+    "code": "const int raiz = 0;\nMPI_Reduce(&suma_local, &suma_total, 1, MPI_INT, MPI_SUM, raiz, MPI_COMM_WORLD);\nif (rango == raiz) {\n    std::cout \u003c\u003c \"Suma total = \" \u003c\u003c suma_total \u003c\u003c '\\n';\n}",
+    "language": "C++",
+    "options": [
+      "Suma total = 45, una vez desde el rango 0",
+      "Suma total = 45, una vez desde cada rango",
+      "Suma total = 5, una vez desde el rango 0",
+      "Suma total = 10, una vez desde el rango 4"
+    ],
+    "answer": 0,
+    "explanation": "El reparto cubre exactamente los enteros de 0 a 9. MPI_SUM combina sus sumas parciales en 45 y solo el rango raíz entra al if.",
+    "source": "05-ejemplo-mpi/main.cpp:27"
+  },
+  {
+    "id": "s14",
+    "level": "medio",
+    "topic": "Actualización de textura",
+    "prompt": "Si se alcanzan 10 vueltas completas del ciclo de dibujo durante una ejecución normal de 02-ejemplo, ¿cuántas veces se llama a texture.update() en total?",
+    "code": "dibujar();\nsf::Texture texture({WIDTH, HEIGHT});\nsf::Sprite sprite(texture);\ntexture.update((const uint8_t *)buffer);\n\nwhile (window.isOpen()) {\n    // Procesar eventos.\n    window.clear();\n    window.draw(sprite);\n    window.display();\n}",
+    "language": "C++",
+    "options": [
+      "1",
+      "0",
+      "10",
+      "11"
+    ],
+    "answer": 0,
+    "explanation": "La llamada que sube los bytes a la textura se ejecuta una vez, antes del ciclo. Cada vuelta vuelve a dibujar el mismo sprite.",
+    "source": "02-ejemplo/main.cpp:49"
+  },
+  {
+    "id": "f12",
+    "level": "medio",
+    "topic": "Julia · Regiones OpenMP",
+    "prompt": "En julia_openmp_regiones, ¿qué columnas procesa el hilo 3, contando desde cero, con width = 14 y un equipo de 4 hilos?",
+    "code": "int delta = std::ceil(width * 1.0 / thread_count);\nint start = thread_id * delta;\nint end = (thread_id + 1) * delta;\nif (thread_id == thread_count - 1) end = width;\nfor (int i = start; i \u003c end; i++) { /* procesa columna i */ }",
+    "language": "C++",
+    "options": [
+      "9, 10, 11, 12 y 13",
+      "12 y 13",
+      "12, 13 y 14",
+      "8, 9, 10 y 11"
+    ],
+    "answer": 1,
+    "explanation": "ceil(14/4) da 4 y el hilo 3 empieza en 12. Al ser el último, recibe el extremo exclusivo 14.",
+    "source": "03-fractal-julia/fractal-openmp.cpp:54"
+  },
+  {
+    "id": "p12",
+    "level": "medio",
+    "topic": "MPI · CMake",
+    "prompt": "¿Cuál es el objetivo importado que completa target_link_libraries en este fragmento del repositorio?",
+    "code": "find_package(MPI REQUIRED COMPONENTS CXX)\nadd_executable(ejemplo-mpi main.cpp)\ntarget_link_libraries(ejemplo-mpi PRIVATE …)",
+    "language": "CMake",
+    "options": [
+      "fmt::fmt",
+      "MPI::MPI_CXX",
+      "MPI::MPI_C",
+      "OpenMP::OpenMP_CXX"
+    ],
+    "answer": 1,
+    "explanation": "El proyecto pide el componente CXX de MPI y pasa MPI::MPI_CXX al enlace del ejecutable.",
+    "source": "05-ejemplo-mpi/CMakeLists.txt:5"
+  },
+  {
+    "id": "s15",
+    "level": "medio",
+    "topic": "Proyectos CMake",
+    "prompt": "Según las listas de componentes de find_package(SFML …), ¿cuáles pide 01-ejemplo que 02-ejemplo no pide?",
+    "options": [
+      "Graphics y Window",
+      "Window y System",
+      "Network y Audio",
+      "Graphics y System"
+    ],
+    "answer": 2,
+    "explanation": "01-ejemplo pide Network, Graphics, Window, Audio y System. La lista de 02-ejemplo contiene Graphics, Window y System.",
+    "source": "01-ejemplo/CMakeLists.txt:6"
+  },
+  {
+    "id": "s16",
+    "level": "medio",
+    "topic": "Intensidad y punto flotante",
+    "prompt": "Si x = −0.5 e y = 0.5, ¿cuánto vale rojo después de la asignación?",
+    "code": "double z = x * x + y * y;\nint rojo = z * 255 / 2;",
+    "language": "C++",
+    "options": [
+      "0",
+      "63",
+      "64",
+      "127"
+    ],
+    "answer": 1,
+    "explanation": "Los cuadrados suman 0.5. La expresión de intensidad da 63.75 y la conversión a int deja 63.",
+    "source": "02-ejemplo/main.cpp:30"
+  },
+  {
+    "id": "s17",
+    "level": "dificil",
+    "topic": "Límites del muestreo",
+    "prompt": "Con los límites de −1 a 1 y las dimensiones originales, ¿qué (x, y) se calcula en el último píxel (i = 1599, j = 899)? Redondea a seis decimales.",
+    "code": "double dx = (x_max - x_min) / 1600;\ndouble dy = (y_max - y_min) / 900;\ndouble x = x_min + 1599 * dx;\ndouble y = y_max - 899 * dy;",
+    "language": "C++",
+    "options": [
+      "(1.000000, −1.000000)",
+      "(0.998750, 0.997778)",
+      "(−0.998750, −0.997778)",
+      "(0.998750, −0.997778)"
+    ],
+    "answer": 3,
+    "explanation": "Los índices máximos quedan a un paso de los extremos +1 de x y −1 de y. Esto da x = 1 − 2/1600 e y = −1 + 2/900.",
+    "source": "02-ejemplo/main.cpp:21"
+  },
+  {
+    "id": "f13",
+    "level": "dificil",
+    "topic": "Julia · Máscaras SIMD",
+    "prompt": "mk empieza con ocho unos. Si estas son las normas al cuadrado después de dos actualizaciones del grupo, ¿qué vector mk queda tras la segunda actualización?",
+    "code": "max_norma = [4, 4,   4, 4, 4, 4, 4, 4]\nnorma2 paso 1: [4, 5,   3, 6, 8, 0, 7, 9]\nnorma2 paso 2: [5, 3, NaN, 6, 7, 2, 9, 8]\n\nmask = _mm256_cmp_ps(norma2, max_norma, _CMP_LE_OQ);\nmk = _mm256_add_ps(mk, _mm256_and_ps(mask, one));",
+    "language": "AVX",
+    "options": [
+      "[2, 1, 2, 1, 1, 3, 1, 1]",
+      "[2, 2, 2, 1, 1, 3, 1, 1]",
+      "[1, 2, 2, 1, 1, 3, 1, 1]",
+      "[2, 2, 3, 1, 1, 3, 1, 1]"
+    ],
+    "answer": 1,
+    "explanation": "La comparación ordenada acepta valores de hasta 4 y da falso para NaN. Suman los carriles 0, 2 y 5 en el primer paso, y 1 y 5 en el segundo. La máscara se recalcula en cada paso.",
+    "source": "03-fractal-julia/fractal-simd.cpp:102"
+  },
+  {
+    "id": "p13",
+    "level": "dificil",
+    "topic": "OpenMP · master y barrera",
+    "prompt": "Se descomenta este bloque de demostración y se ejecuta con tres hilos. ¿Qué mensajes se emiten, considerando el orden que sí queda fijado?",
+    "code": "#pragma omp parallel\n{\n    int thread_id = omp_get_thread_num();\n    #pragma omp master\n    {\n        fmt::println(\"I have {} threads\", omp_get_num_threads());\n    }\n    #pragma omp barrier\n    fmt::println(\"MY thread is {}\", thread_id);\n}",
+    "language": "C++",
+    "options": [
+      "I have 3 threads una vez, luego MY thread is 0, 1 y 2 en ese orden obligatorio.",
+      "I have 3 threads tres veces, luego un único MY thread is 0.",
+      "MY thread is 0, 1 y 2 en cualquier orden, luego I have 3 threads.",
+      "I have 3 threads una vez, luego un mensaje MY thread is por cada ID, sin orden fijado entre esos tres."
+    ],
+    "answer": 3,
+    "explanation": "Solo el hilo principal ejecuta master. La barrera espera a todo el equipo antes de emitir los tres mensajes con ID. Esos tres hilos salen de la barrera sin un orden de impresión establecido.",
+    "source": "04-ejemplo-openmp/main.cpp:34"
+  },
+  {
+    "id": "s18",
+    "level": "dificil",
+    "topic": "Del índice al color",
+    "prompt": "Con las dimensiones originales y límites de −1 a 1, ¿qué palabra hexadecimal se guarda en buffer[721200]?",
+    "code": "double x = x_min + i * dx;\ndouble y = y_max - j * dy;\ndouble z = x * x + y * y;\nint rojo = z * 255 / 2;\nbuffer[j * WIDTH + i] = rojo \u003c\u003c 24 | 0x000000FF;",
+    "language": "C++",
+    "options": [
+      "0x1F0000FF",
+      "0x200000FF",
+      "0x3F0000FF",
+      "0x000000FF"
+    ],
+    "answer": 0,
+    "explanation": "721200 = 450 × 1600 + 1200. Ese píxel tiene x = 0.5 e y = 0. La intensidad 31.875 se convierte a 31, que es 0x1F.",
+    "source": "02-ejemplo/main.cpp:27"
+  },
+  {
+    "id": "f14",
+    "level": "dificil",
+    "topic": "Julia · Serial frente a SIMD",
+    "prompt": "Con c = −4 + 0i, max_iteraciones = 3 y z₀ = 2 + 0i, ¿qué entradas de la paleta eligen Serial I y el carril correspondiente de julia_simd?",
+    "code": "Serial I: comprueba |z| \u003c 2 y luego actualiza z.\nSIMD: actualiza z, compara |z|² \u003c= 4 y suma 1 a mk si se cumple.\niter y mk comienzan en 1.",
+    "language": "Pseudocódigo",
+    "options": [
+      "Serial I: 2 · SIMD: 1",
+      "Serial I: 1 · SIMD: 1",
+      "Serial I: 1 · SIMD: 2",
+      "Serial I: 2 · SIMD: 2"
+    ],
+    "answer": 2,
+    "explanation": "Serial I detecta |z₀| = 2 con iter = 1. El carril SIMD calcula primero z₁ = 0 y suma uno. Después calcula z₂ = −4, cuya norma cuadrada es 16, y conserva mk = 2.",
+    "source": "03-fractal-julia/fractal-simd.cpp:81"
+  },
+  {
+    "id": "p14",
+    "level": "dificil",
+    "topic": "OpenMP · carrera de datos",
+    "prompt": "Al modificar la segunda región para que ambos hilos agreguen elementos a un único std::vector compartido, ¿qué se garantiza sobre el tamaño final de ese vector?",
+    "code": "std::vector\u003cint> destino;\ndestino.reserve(10);\n#pragma omp parallel for num_threads(2)\nfor (int i = 0; i \u003c 10; ++i) {\n    destino.push_back(i);\n}",
+    "language": "C++",
+    "options": [
+      "Siempre queda en 10 porque reserve evita toda escritura concurrente.",
+      "No hay un tamaño final garantizado. Los push_back concurrentes modifican el mismo vector.",
+      "Siempre queda en 5 porque el vector conserva solo el último hilo.",
+      "Siempre queda en 0 porque los hilos usan una copia privada de destino."
+    ],
+    "answer": 1,
+    "explanation": "reserve prepara capacidad. Cada push_back sigue actualizando el estado del mismo vector compartido y las llamadas concurrentes carecen de sincronización.",
+    "source": "04-ejemplo-openmp/main.cpp:66"
+  },
+  {
+    "id": "s19",
+    "level": "dificil",
+    "topic": "Orden de bytes",
+    "prompt": "En una máquina little-endian, ¿en qué orden se leen los bytes de este píxel desde la dirección más baja?",
+    "code": "uint32_t pixel = 0x7F0000FF;\nconst uint8_t *bytes = (const uint8_t *)&pixel;",
+    "language": "C++",
+    "options": [
+      "7F 00 00 FF",
+      "00 FF 7F 00",
+      "FF 00 00 7F",
+      "FF 7F 00 00"
+    ],
+    "answer": 2,
+    "explanation": "Little-endian coloca el byte menos significativo, FF, en la dirección más baja. El byte 7F queda en la dirección más alta.",
+    "source": "02-ejemplo/main.cpp:55"
+  },
+  {
+    "id": "f15",
+    "level": "dificil",
+    "topic": "Julia · Pruebas con centinelas",
+    "prompt": "En la prueba check, con width = 3 y height = 9, ¿qué índice de pixels corresponde al último píxel (i = 2, j = 8) y en qué índices quedan los dos centinelas?",
+    "code": "const std::size_t size = static_cast\u003cstd::size_t>(width) * height;\nstd::vector\u003cuint32_t> pixels(size + 2, sentinel);\njulia_simd(xmin, ymin, xmax, ymax, width, height, pixels.data() + 1);",
+    "language": "C++",
+    "options": [
+      "Último píxel: 26 · Centinelas: 0 y 27",
+      "Último píxel: 27 · Centinelas: 1 y 28",
+      "Último píxel: 28 · Centinelas: 0 y 29",
+      "Último píxel: 27 · Centinelas: 0 y 28"
+    ],
+    "answer": 3,
+    "explanation": "Hay 27 píxeles y el vector entero tiene 29 entradas. El desplazamiento de una posición hace que el píxel de índice interno 8 × 3 + 2 = 26 se escriba en pixels[27]. Los extremos son pixels[0] y pixels[28].",
+    "source": "03-fractal-julia/tests/fractal-test.cpp:31"
+  },
+  {
+    "id": "p15",
+    "level": "dificil",
+    "topic": "OpenMP · reparto cíclico",
+    "prompt": "Se adapta el primer bucle para almacenar los índices por hilo usando schedule(static, 2). Con un equipo de dos hilos, ¿qué listas quedan en por_hilo?",
+    "code": "std::vector\u003cint> por_hilo[2];\n#pragma omp parallel for num_threads(2) schedule(static, 2)\nfor (int i = 0; i \u003c 10; ++i) {\n    por_hilo[omp_get_thread_num()].push_back(i);\n}",
+    "language": "C++",
+    "options": [
+      "Hilo 0: [0, 1, 4, 5, 8, 9] · Hilo 1: [2, 3, 6, 7]",
+      "Hilo 0: [0, 1, 2, 3, 4] · Hilo 1: [5, 6, 7, 8, 9]",
+      "Hilo 0: [0, 2, 4, 6, 8] · Hilo 1: [1, 3, 5, 7, 9]",
+      "Hilo 0: [0, 1, 4, 5] · Hilo 1: [2, 3, 6, 7, 8, 9]"
+    ],
+    "answer": 0,
+    "explanation": "Las parejas consecutivas [0, 1], [2, 3], [4, 5], [6, 7] y [8, 9] se asignan cíclicamente a los hilos 0 y 1.",
+    "source": "04-ejemplo-openmp/main.cpp:57"
+  },
+  {
+    "id": "s20",
+    "level": "dificil",
+    "topic": "Recorrido y memoria",
+    "prompt": "¿Qué tres índices del búfer se escriben primero con el orden de ciclos del repositorio?",
+    "code": "for (int i = 0; i \u003c WIDTH; i++) {\n    for (int j = 0; j \u003c HEIGHT; j++) {\n        buffer[j * WIDTH + i] = /* valor calculado */;\n    }\n}",
+    "language": "C++",
+    "options": [
+      "0, 1, 2",
+      "0, 1600, 3200",
+      "0, 900, 1800",
+      "1, 1601, 3201"
+    ],
+    "answer": 1,
+    "explanation": "Durante las primeras tres escrituras i sigue en 0 y j toma los valores 0, 1 y 2. El salto entre escrituras es WIDTH = 1600.",
+    "source": "02-ejemplo/main.cpp:23"
+  },
+  {
+    "id": "f16",
+    "level": "dificil",
+    "topic": "Julia · OpenMP con SIMD",
+    "prompt": "Los bucles calculan píxeles y escriben en un búfer compartido. Con más de un hilo, ¿qué efecto tienen las directivas de los modos 6 y 7 del repositorio?",
+    "code": "// Modo 6\n#pragma omp parallel\n{\n    for (int i = 0; i \u003c width; i++) { /* procesa columna i */ }\n}\n\n// Modo 7\n#pragma omp parallel for\nfor (int i = 0; i \u003c width; i++) { /* procesa columna i */ }",
+    "language": "C++",
+    "options": [
+      "El modo 6 repite las columnas en cada hilo y los hilos pueden escribir en las mismas posiciones. El modo 7 reparte las columnas.",
+      "El modo 6 reparte columnas y el modo 7 las repite en cada hilo.",
+      "Cada modo asigna un hilo a cada uno de los ocho carriles SIMD.",
+      "En ambos modos solo el hilo 0 entra al bucle."
+    ],
+    "answer": 0,
+    "explanation": "La región parallel ejecuta su bloque completo en cada hilo. La directiva parallel for reparte las iteraciones de i al equipo. Los colores de columnas diferentes ocupan posiciones distintas.",
+    "source": "03-fractal-julia/fractal-openmp-simd.cpp:33"
+  },
+  {
+    "id": "p16",
+    "level": "dificil",
+    "topic": "MPI · procesos sin iteraciones",
+    "prompt": "Con doce procesos, ¿cuántos tienen una suma parcial igual a cero y cuál es la suma total después de la reducción?",
+    "code": "const int cantidad = 10;\nint suma_local = 0;\nfor (int i = rango; i \u003c cantidad; i += procesos) {\n    suma_local += i;\n}",
+    "language": "C++",
+    "options": [
+      "2 procesos y total 45",
+      "3 procesos y total 55",
+      "3 procesos y total 45",
+      "2 procesos y total 66"
+    ],
+    "answer": 2,
+    "explanation": "Los rangos 10 y 11 no entran al bucle. El rango 0 sí entra y suma solamente 0. Los rangos 1 a 9 aportan 1 a 9 y producen 45 en total.",
+    "source": "05-ejemplo-mpi/main.cpp:14"
+  },
+  {
+    "id": "s21",
+    "level": "dificil",
+    "topic": "Control del ciclo",
+    "prompt": "Si el primer evento de una vuelta es Closed y la llamada window.close() retorna normalmente, ¿cómo sigue el flujo del código mostrado?",
+    "code": "while (window.isOpen()) {\n    while (const std::optional event = window.pollEvent()) {\n        if (event->is\u003csf::Event::Closed>())\n            window.close();\n    }\n    window.clear();\n    window.draw(sprite);\n    window.display();\n}",
+    "language": "C++",
+    "options": [
+      "Ejecuta un break implícito del ciclo exterior",
+      "Regresa directamente a isOpen()",
+      "Salta a window.display()",
+      "Evalúa de nuevo pollEvent() y, al salir del ciclo interior, llega a window.clear()"
+    ],
+    "answer": 3,
+    "explanation": "La llamada a close() está en el cuerpo del ciclo interior. Al terminar ese cuerpo se vuelve a evaluar su condición. El siguiente punto del flujo al salir de ese ciclo es clear().",
+    "source": "01-ejemplo/main.cpp:23"
+  },
+  {
+    "id": "f17",
+    "level": "dificil",
+    "topic": "Julia · Límites de regiones OpenMP",
+    "prompt": "En julia_openmp_regiones, width = 5, height = 3 y el equipo tiene 4 hilos. Al aplicar el reparto del repositorio, ¿qué coordenada extra intenta procesar el hilo 2 y qué índice de esa columna queda fuera del búfer?",
+    "code": "delta = std::ceil(width * 1.0 / thread_count);\nstart = thread_id * delta;\nend = (thread_id + 1) * delta;\nif (thread_id == thread_count - 1) end = width;\n// Dentro del bucle, i \u003c end y j \u003c height\nindex = j * width + i;",
+    "language": "C++",
+    "options": [
+      "Columna 4, índice 14",
+      "Columna 5, índice 10",
+      "Columna 5, índice 15",
+      "Columna 6, índice 16"
+    ],
+    "answer": 2,
+    "explanation": "ceil(5/4) da 2. El hilo 2 recorre las columnas 4 y 5 porque solo se recorta el extremo del último hilo. Con i = 5, las filas 0, 1 y 2 producen los índices 5, 10 y 15. El máximo índice válido es 14.",
+    "source": "03-fractal-julia/fractal-openmp.cpp:54"
+  },
+  {
+    "id": "p17",
+    "level": "dificil",
+    "topic": "MPI · raíz de la reducción",
+    "prompt": "Se cambia solamente raiz a 2 para una ejecución con cuatro procesos. ¿Qué proceso imprime la suma total y con qué valor?",
+    "code": "const int raiz = 2;\nint suma_total = 0;\nMPI_Reduce(&suma_local, &suma_total, 1, MPI_INT, MPI_SUM, raiz, MPI_COMM_WORLD);\nif (rango == raiz) {\n    std::cout \u003c\u003c \"Suma total = \" \u003c\u003c suma_total \u003c\u003c '\\n';\n}",
+    "language": "C++",
+    "options": [
+      "Rango 0 con 45",
+      "Rango 2 con 10",
+      "Rango 2 con 21",
+      "Rango 2 con 45"
+    ],
+    "answer": 3,
+    "explanation": "Todos los rangos contribuyen sus sumas locales. En esta variación, el rango 2 recibe la reducción de valor 45 y cumple la condición de impresión.",
+    "source": "05-ejemplo-mpi/main.cpp:27"
+  },
+  {
+    "id": "s22",
+    "level": "dificil",
+    "topic": "Julia · Compilación y enlazado",
+    "prompt": "Se elimina solo fractal-serial.cpp de add_executable y se conservan los encabezados. Con las bibliotecas instaladas, ¿qué sucede al construir fractal-julia?",
+    "code": "#include \"fractal-serial.h\" // main.cpp\n#include \"fractal-simd.h\"\n\n// fractal-simd.cpp\nextern std::complex\u003cdouble> c;\n\n// fractal-serial.cpp, el archivo omitido\nstd::complex\u003cdouble> c(-0.7, 0.27015);",
+    "language": "C++",
+    "options": [
+      "CMake detecta el #include y vuelve a agregar fractal-serial.cpp.",
+      "El compilador rechaza el encabezado porque la firma es void.",
+      "El ejecutable se construye y se deshabilita el modo serial de forma automática.",
+      "Las declaraciones permiten compilar. El enlace falla por faltar definiciones como julia_serial y c."
+    ],
+    "answer": 3,
+    "explanation": "Incluir el .h da acceso a las declaraciones. El enlazador necesita las definiciones de julia_serial, julia_serial_2 y la variable c que usa SIMD. Las aporta el .cpp omitido.",
+    "source": "03-fractal-julia/CMakeLists.txt:13"
+  },
+  {
+    "id": "f18",
+    "level": "dificil",
+    "topic": "Julia · Color al agotar iteraciones",
+    "prompt": "Con max_iteraciones = 1, el contador inicial alcanza el límite en Serial II y en SIMD. En x86 little-endian, ¿qué bytes RGBA lee SFML en cada caso?",
+    "code": "// Serial II, color al alcanzar el límite\nreturn 0x000000FF;\n\n// SIMD, color al alcanzar el límite\npixel_buffer[index] = 0xFF000000;",
+    "language": "C++",
+    "options": [
+      "Serial II: 00 00 00 FF · SIMD: FF 00 00 00",
+      "Serial II: FF 00 00 00 · SIMD: 00 00 00 FF",
+      "Serial II: 00 00 00 00 · SIMD: 00 00 00 00",
+      "Serial II: 00 00 00 FF · SIMD: 00 00 00 FF"
+    ],
+    "answer": 1,
+    "explanation": "La textura lee desde el byte menos significativo. Serial II deja FF 00 00 00, rojo con alfa cero. SIMD deja 00 00 00 FF, negro con alfa completo.",
+    "source": "03-fractal-julia/fractal-serial.cpp:96"
+  },
+  {
+    "id": "p18",
+    "level": "dificil",
+    "topic": "MPI · orden de salida",
+    "prompt": "Cada proceso prepara su línea parcial en un ostringstream y la envía a cout antes de entrar a MPI_Reduce. ¿Qué puede afirmarse sobre el orden de visualización de las líneas parciales en una ejecución con tres procesos?",
+    "code": "std::cout \u003c\u003c salida.str() \u003c\u003c std::flush;\nMPI_Reduce(&suma_local, &suma_total, 1, MPI_INT, MPI_SUM, raiz, MPI_COMM_WORLD);",
+    "language": "C++",
+    "options": [
+      "std::flush garantiza que las líneas parciales se vean en orden 0, 1, 2.",
+      "El programa no establece un orden global por rango para la visualización.",
+      "MPI_Reduce obliga a que las líneas parciales se vean en orden 2, 1, 0.",
+      "Construir el texto con ostringstream hace que el rango 0 emita las tres líneas."
+    ],
+    "answer": 1,
+    "explanation": "Cada proceso emite su línea por separado. std::flush vacía el búfer local y MPI_Reduce combina los valores sin ordenar la salida de los procesos.",
+    "source": "05-ejemplo-mpi/main.cpp:24"
+  },
+  {
+    "id": "s23",
+    "level": "dificil",
+    "topic": "Simetría de la función",
+    "prompt": "Usando las fórmulas del repositorio, ¿qué otro píxel tiene la misma intensidad que (i, j) = (400, 225)?",
+    "code": "// WIDTH = 1600, HEIGHT = 900, ambos ejes van de −1 a 1.\ndouble x = x_min + i * dx;\ndouble y = y_max - j * dy;\ndouble z = x * x + y * y;\nint rojo = z * 255 / 2;",
+    "language": "C++",
+    "options": [
+      "(800, 225)",
+      "(1200, 450)",
+      "(1200, 675)",
+      "(0, 450)"
+    ],
+    "answer": 2,
+    "explanation": "El píxel original da (x, y) = (−0.5, 0.5). El píxel (1200, 675) da (0.5, −0.5). Al elevar cada componente al cuadrado, ambos dan z = 0.5.",
+    "source": "02-ejemplo/main.cpp:27"
+  },
+  {
+    "id": "s24",
+    "level": "dificil",
+    "topic": "Fórmula y malla",
+    "prompt": "¿Cómo cambia el valor de rojo al pasar del primer píxel de la fila superior (i = 0, j = 0) al siguiente de esa fila (i = 1, j = 0)?",
+    "code": "// WIDTH = 1600, HEIGHT = 900, ambos ejes van de −1 a 1.\ndouble x = x_min + i * dx;\ndouble y = y_max - j * dy;\ndouble z = x * x + y * y;\nint rojo = z * 255 / 2;",
+    "language": "C++",
+    "options": [
+      "De 255 a 255",
+      "De 255 a 254",
+      "De 254 a 254",
+      "De 127 a 126"
+    ],
+    "answer": 1,
+    "explanation": "El primer píxel usa (−1, 1) y da 255. En el segundo x vale −0.99875 e y sigue en 1. La fórmula da una intensidad cercana a 254.68 y la conversión a int deja 254.",
+    "source": "02-ejemplo/main.cpp:27"
+  }
+]</script>
+<script>
+  'use strict';
+
+  const levels = {
+    facil: { name: 'Fácil', description: 'Predice salidas directas, calcula índices y reconoce qué hace cada operación.' },
+    medio: { name: 'Medio', description: 'Sigue bucles, máscaras SIMD y repartos de trabajo paso a paso.' },
+    dificil: { name: 'Difícil', description: 'Resuelve casos límite y distingue qué resultados garantiza el código paralelo.' }
+  };
+  const questions = JSON.parse(document.querySelector('#questions').textContent);
+  const bank = Object.fromEntries(Object.keys(levels).map(level => [
+    level, questions.filter(question => question.level === level)
+  ]));
+  const storageKey = 'paralela-cuestionario-v1';
+  const progress = readProgress();
+  const app = document.querySelector('#app');
+  const letters = ['A', 'B', 'C', 'D'];
+
+  document.querySelector('#question-total').textContent = `${questions.length} preguntas`;
+  document.querySelector('#brand').addEventListener('click', () => showHome(true));
+
+  function readProgress() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey) || '{}');
+      return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveProgress() {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(progress));
+    } catch {
+      // El cuestionario sigue funcionando en memoria cuando el navegador bloquea el almacenamiento.
+    }
+  }
+
+  function getAnswer(question) {
+    const answer = progress[question.id];
+    return Number.isInteger(answer) && answer >= 0 && answer < question.options.length ? answer : undefined;
+  }
+
+  function copyTemplate(id) {
+    return document.getElementById(id).content.cloneNode(true);
+  }
+
+  function display(content, focus = false) {
+    app.replaceChildren(content);
+    app.querySelector('[data-home]')?.addEventListener('click', () => showHome(true));
+    if (focus) {
+      app.querySelector('[data-focus]').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function showHome(focus = false) {
+    const content = copyTemplate('home');
+    const grid = content.querySelector('.level-grid');
+
+    for (const [key, level] of Object.entries(levels)) {
+      const card = copyTemplate('level-card');
+      const size = bank[key].length;
+      const answered = bank[key].filter(question => getAnswer(question) !== undefined).length;
+      const action = answered === size ? 'Ver resultado' : answered > 0 ? 'Continuar' : 'Empezar';
+      card.querySelector('article').classList.add(key);
+      card.querySelector('.level-count').textContent = answered ? `${answered} de ${size} respondidas` : `${size} preguntas`;
+      card.querySelector('h3').textContent = level.name;
+      card.querySelector('p').textContent = level.description;
+      const button = card.querySelector('button');
+      button.firstElementChild.textContent = action;
+      button.setAttribute('aria-label', `${action} · nivel ${level.name}`);
+      button.addEventListener('click', () => openLevel(key));
+      grid.append(card);
+    }
+
+    display(content, focus);
+  }
+
+  function openLevel(level) {
+    const next = bank[level].findIndex(question => getAnswer(question) === undefined);
+    if (next === -1) {
+      showResult(level);
+      return;
+    }
+    showQuestion(level, next);
+  }
+
+  function showQuestion(level, index, focusFeedback = false) {
+    const items = bank[level];
+    const question = items[index];
+    const answer = getAnswer(question);
+    const checked = answer !== undefined;
+    const content = copyTemplate('quiz');
+    const difficulty = content.querySelector('.difficulty');
+    difficulty.classList.add(level);
+    difficulty.textContent = levels[level].name;
+    content.querySelector('.topic').textContent = question.topic;
+    content.querySelector('#question-prompt').textContent = question.prompt;
+
+    const snippet = content.querySelector('.snippet');
+    if (question.code) {
+      snippet.querySelector('code').textContent = question.code;
+      snippet.querySelector('.snippet-label').textContent = question.language || 'C++';
+    } else {
+      snippet.remove();
+    }
+
+    const choices = content.querySelector('.choices');
+    const form = content.querySelector('form');
+    const check = content.querySelector('[data-check]');
+
+    question.options.forEach((option, position) => {
+      const choice = copyTemplate('choice');
+      const label = choice.querySelector('label');
+      const input = choice.querySelector('input');
+      const value = choice.querySelector('.choice-value');
+      input.value = position;
+      input.checked = position === answer;
+      input.disabled = checked;
+      choice.querySelector('.choice-letter').textContent = letters[position];
+      value.textContent = option;
+      if (checked && (position === question.answer || position === answer)) {
+        const isCorrect = position === question.answer;
+        const hint = document.createElement('small');
+        label.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+        hint.textContent = isCorrect ? 'Respuesta correcta' : 'Tu respuesta';
+        value.append(hint);
+      }
+      choices.append(choice);
+    });
+
+    if (checked) {
+      check.remove();
+      form.querySelector('.question-actions').before(makeFeedback(question, answer));
+    } else {
+      form.addEventListener('change', () => {
+        check.disabled = false;
+        for (const label of choices.querySelectorAll('label')) {
+          label.classList.toggle('is-selected', label.querySelector('input').checked);
+        }
+      });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const selected = new FormData(form).get('answer');
+        if (selected === null) return;
+        progress[question.id] = Number(selected);
+        saveProgress();
+        showQuestion(level, index, true);
+      });
+    }
+
+    const previous = content.querySelector('[data-previous]');
+    previous.disabled = index === 0;
+    previous.addEventListener('click', () => showQuestion(level, index - 1));
+
+    const next = content.querySelector('[data-next]');
+    if (!checked) {
+      next.remove();
+    } else if (index === items.length - 1) {
+      next.textContent = 'Ver resultado →';
+      next.addEventListener('click', () => showResult(level));
+    } else {
+      next.addEventListener('click', () => showQuestion(level, index + 1));
+    }
+
+    renderProgress(content, level, index);
+    display(content, !focusFeedback);
+    if (focusFeedback) app.querySelector('.feedback').focus();
+  }
+
+  function makeFeedback(question, answer) {
+    const feedback = copyTemplate('feedback');
+    const isCorrect = question.answer === answer;
+    feedback.querySelector('.feedback').classList.toggle('wrong', !isCorrect);
+    feedback.querySelector('strong').textContent = isCorrect ? '¡Correcto!' : `Respuesta correcta: ${letters[question.answer]}`;
+    feedback.querySelector('p').textContent = question.explanation;
+    const source = feedback.querySelector('a');
+    const path = question.source.replace(/:\d+$/, '');
+    source.href = `./${path.split('/').map(encodeURIComponent).join('/')}`;
+    source.textContent = `Código fuente · ${question.source}`;
+    return feedback;
+  }
+
+  function renderProgress(content, level, current) {
+    const items = bank[level];
+    const count = items.filter(question => getAnswer(question) !== undefined).length;
+    content.querySelector('.progress-text').textContent = `${count} de ${items.length} respondidas`;
+    const bar = content.querySelector('progress');
+    bar.max = items.length;
+    bar.value = count;
+
+    const firstPending = items.findIndex(question => getAnswer(question) === undefined);
+    const navigation = content.querySelector('nav');
+    items.forEach((question, index) => {
+      const button = document.createElement('button');
+      const answer = getAnswer(question);
+      const status = answer === undefined ? 'pendiente' : answer === question.answer ? 'correcta' : 'incorrecta';
+      button.type = 'button';
+      button.textContent = index + 1;
+      button.setAttribute('aria-label', `Pregunta ${index + 1}, ${status}`);
+      button.disabled = answer === undefined && index !== firstPending;
+      if (answer !== undefined) button.classList.add(answer === question.answer ? 'done' : 'missed');
+      if (index === current) button.setAttribute('aria-current', 'step');
+      button.addEventListener('click', () => showQuestion(level, index));
+      navigation.append(button);
+    });
+  }
+
+  function showResult(level) {
+    const items = bank[level];
+    const correct = items.filter(question => getAnswer(question) === question.answer).length;
+    const missed = items.length - correct;
+    const content = copyTemplate('result');
+    content.querySelector('.eyebrow').textContent = `Nivel ${levels[level].name}`;
+    content.querySelector('.result-text').textContent = `Acertaste ${correct} de ${items.length} preguntas (${Math.round(100 * correct / items.length)} %).`;
+    content.querySelector('[data-correct]').textContent = correct;
+    content.querySelector('[data-missed]').textContent = missed;
+
+    const review = content.querySelector('[data-review]');
+    review.textContent = missed ? 'Revisar errores' : 'Revisar respuestas';
+    const firstWrong = items.findIndex(question => getAnswer(question) !== question.answer);
+    review.addEventListener('click', () => showQuestion(level, Math.max(0, firstWrong)));
+
+    content.querySelector('[data-retry]').addEventListener('click', () => {
+      for (const question of items) delete progress[question.id];
+      saveProgress();
+      showQuestion(level, 0);
+    });
+
+    display(content, true);
+  }
+
+  showHome();
+</script>
+</body>
+</html>
