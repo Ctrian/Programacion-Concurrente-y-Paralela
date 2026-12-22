@@ -3,7 +3,11 @@
 # ==============================================================================
 # Script para usar Antigravity CLI (agy) en PCs compartidas / laboratorios
 # ==============================================================================
-# Uso desde USB:
+# Cómo ejecutarlo:
+#   chmod +x agy-lab.sh
+#   ./agy-lab.sh
+#
+# Uso desde USB (alternativa sin permisos de ejecución):
 #   bash "/run/media/$USER/UBUNTU 26_0/agy-lab.sh"
 # ==============================================================================
 
