@@ -14,7 +14,7 @@ int main(int argc, char ** argv) {
 
     fmt::println("Hello from rank {} of {}", rank, size);
 
-    ejecutar_exa(); // Se ejecuta con MPI ya inicializado
+    //ejecutar_exa(); // Se ejecuta con MPI ya inicializado
 
     MPI_Finalize();
 

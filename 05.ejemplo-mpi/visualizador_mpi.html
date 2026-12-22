@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualizador MPI — Multiplicación Matriz-Vector (x = A · b)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --r0: #38bdf8;
+      --r1: #34d399;
+      --r2: #fbbf24;
+      --r3: #c084fc;
+      --r4: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #0b1220, #172554);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.2px;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    select, button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    button:hover:not(:disabled), select:hover {
+      background: #334155;
+      border-color: var(--accent);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { background: #0369a1; }
+
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 24px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .step-pill.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      padding: 18px 24px 32px;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subtitle {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Matriz + Vectores layout */
+    .math-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .matrix-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .matrix-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .op-symbol {
+      font-size: 1.5rem;
+      color: var(--muted);
+      align-self: center;
+      padding-top: 18px;
+      font-weight: bold;
+    }
+
+    .grid-a {
+      display: grid;
+      grid-template-columns: 28px repeat(20, 22px);
+      gap: 2px;
+      background: var(--panel-2);
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+    .row-idx {
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 4px;
+      cursor: pointer;
+    }
+    .row-idx.selected {
+      color: #fff;
+      font-weight: 700;
+    }
+    .cell {
+      width: 22px;
+      height: 20px;
+      font-size: 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.08s, border-color 0.1s;
+    }
+    .cell:hover {
+      transform: scale(1.18);
+      border-color: #fff;
+      z-index: 2;
+    }
+    .cell.row-highlight {
+      outline: 1px solid #fff;
+      filter: brightness(1.25);
+    }
+
+    .vec-col {
+      display: grid;
+      grid-template-columns: 36px;
+      gap: 2px;
+      background: var(--panel-2);
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .vec-cell {
+      height: 20px;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      cursor: pointer;
+    }
+    .vec-cell.x-cell {
+      width: 44px;
+      font-weight: 600;
+    }
+    .vec-col.x-col {
+      grid-template-columns: 44px;
+    }
+    .vec-cell.empty {
+      color: #475569;
+      background: #0f172a;
+      border-style: dashed;
+    }
+    .vec-cell.active-x {
+      outline: 2px solid #fff;
+    }
+
+    /* Inspector bar */
+    .inspector {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      background: #1e293b;
+      border: 1px solid var(--border);
+    }
+
+    /* 1D memory strip */
+    .mem-section {
+      margin-top: 14px;
+    }
+    .mem-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .mem-bar {
+      display: flex;
+      width: 100%;
+      height: 30px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .mem-chunk {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #0b1220;
+      border-right: 1px solid rgba(15, 23, 42, 0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 4px;
+    }
+
+    /* Rank memory cards */
+    .ranks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .rank-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-top-width: 4px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .rank-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .rank-card ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      color: var(--muted);
+    }
+    .rank-card li strong { color: var(--text); }
+
+    /* Code panel */
+    pre {
+      margin: 10px 0 0;
+      padding: 12px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .hl {
+      background: rgba(56, 189, 248, 0.18);
+      display: block;
+      margin: 0 -12px;
+      padding: 0 12px;
+      border-left: 3px solid #38bdf8;
+    }
+    .cmt { color: #64748b; }
+    .kw  { color: #c084fc; }
+    .fn  { color: #38bdf8; }
+    .num { color: #fbbf24; }
+
+    .explain-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+    .explain-box p { margin: 0 0 8px; }
+    .explain-box p:last-child { margin-bottom: 0; }
+
+    .dot-calc {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Visualizador MPI: Multiplicación Matriz–Vector (<code>x = A · b</code>)</h1>
+    <p>Asimilación paso a paso entre la matemática (20×20) y <code>matrices_mult.cpp</code></p>
+  </div>
+  <div class="controls">
+    <div class="control-group">
+      <label for="npSelect">Procesos (<code>-np</code>):</label>
+      <select id="npSelect">
+        <option value="2">2 ranks (10 filas c/u)</option>
+        <option value="4" selected>4 ranks (5 filas c/u)</option>
+        <option value="5">5 ranks (4 filas c/u)</option>
+      </select>
+    </div>
+    <button id="prevBtn">◀ Anterior</button>
+    <button id="nextBtn" class="primary">Siguiente ▶</button>
+    <button id="playBtn">▶ Reproducir</button>
+    <button id="resetBtn">↺ Reiniciar</button>
+  </div>
+</header>
+
+<div class="stepper" id="stepper"></div>
+
+<main>
+  <!-- PANEL IZQUIERDO: VISUALIZACIÓN -->
+  <section class="card">
+    <h2 id="stepTitle">Paso 1</h2>
+    <p class="subtitle" id="stepSubtitle"></p>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="math-stage">
+      <div class="matrix-box">
+        <div class="matrix-label">Matriz A (20 × 20 = 400 doubles)</div>
+        <div class="grid-a" id="gridA"></div>
+      </div>
+
+      <div class="op-symbol">×</div>
+
+      <div class="matrix-box">
+        <div class="matrix-label">Vector b (20)</div>
+        <div class="vec-col" id="vecB"></div>
+      </div>
+
+      <div class="op-symbol">=</div>
+
+      <div class="matrix-box">
+        <div class="matrix-label">Vector x (20)</div>
+        <div class="vec-col x-col" id="vecX"></div>
+      </div>
+    </div>
+
+    <div class="inspector" id="inspector">
+      Pasa el cursor o haz clic sobre cualquier celda de <strong>A</strong> o fila para inspeccionar su índice 1D y su cálculo.
+    </div>
+
+    <div class="dot-calc" id="dotCalc"></div>
+
+    <div class="mem-section">
+      <div class="mem-title" id="memTitle">Memoria 1D de A en Rank 0 (400 doubles contiguos):</div>
+      <div class="mem-bar" id="memBar"></div>
+    </div>
+
+    <div class="ranks-grid" id="ranksGrid"></div>
+  </section>
+
+  <!-- PANEL DERECHO: CÓDIGO Y TEORÍA SINCRONIZADA -->
+  <aside class="card">
+    <h2>Código C++ correspondiente</h2>
+    <p class="subtitle">Fragmento exacto de <code>matrices_mult.cpp</code> ejecutándose en este paso</p>
+    <pre id="codeBlock"></pre>
+    <div class="explain-box" id="explainBox"></div>
+  </aside>
+</main>
+
+<script>
+  const DIM = 20;
+  const COLORS = [
+    { name: "Rank 0 (Maestro)", hex: "#38bdf8", bg: "rgba(56,189,248,0.22)" },
+    { name: "Rank 1",           hex: "#34d399", bg: "rgba(52,211,153,0.22)" },
+    { name: "Rank 2",           hex: "#fbbf24", bg: "rgba(251,191,36,0.22)" },
+    { name: "Rank 3",           hex: "#c084fc", bg: "rgba(192,132,252,0.22)" },
+    { name: "Rank 4",           hex: "#fb7185", bg: "rgba(251,113,133,0.22)" }
+  ];
+
+  const STEPS = [
+    {
+      pill: "1. Inicializar A y b",
+      title: "Paso 1: Inicialización en Rank 0",
+      subtitle: "Solo Rank 0 reserva memoria para A (20×20 = 400 doubles), b (20) y x (20). La fila i se llena con el número i, y b con unos."
+    },
+    {
+      pill: "2. Dividir filas",
+      title: "Paso 2: Dividir las 20 filas entre los procesos",
+      subtitle: "Como cada fila de A se multiplica por b de forma independiente, cortamos A horizontalmente en bloques de rows_per_process = 20 / size filas."
+    },
+    {
+      pill: "3. MPI_Send / Recv",
+      title: "Paso 3: Rank 0 envía data → bloque de A → b completo",
+      subtitle: "Los trabajadores NO reciben los 400 elementos de A: solo reciben su porción A_local. Sí reciben todo el vector b (20 doubles)."
+    },
+    {
+      pill: "4. Multiplicar en paralelo",
+      title: "Paso 4: Cada rank calcula su parte (A_local × b)",
+      subtitle: "Todos los ranks multiplican al mismo tiempo. Haz clic en cualquier fila (0..19) para ver el producto punto exacto y qué rank la calcula."
+    },
+    {
+      pill: "5. Recibir con delta",
+      title: "Paso 5: Trabajadores devuelven x_local y Rank 0 usa delta",
+      subtitle: "Rank 0 ya tiene sus filas en x[0..r-1]. Para cada trabajador i, guarda x_local en &x[i * rows_per_process]."
+    },
+    {
+      pill: "6. Resultado x = Ab",
+      title: "Paso 6: Vector final ensamblado (0 .. 380)",
+      subtitle: "La última fila es i = 19, así que x[19] = 19 × 20 = 380. Cada bloque de colores muestra qué rank calculó esos elementos."
+    }
+  ];
+
+  let currentStep = 0;
+  let numProcs = 4;
+  let selectedRow = 5;
+  let selectedCol = 0;
+  let playTimer = null;
+
+  const npSelect   = document.getElementById("npSelect");
+  const prevBtn    = document.getElementById("prevBtn");
+  const nextBtn    = document.getElementById("nextBtn");
+  const playBtn    = document.getElementById("playBtn");
+  const resetBtn   = document.getElementById("resetBtn");
+  const stepperEl  = document.getElementById("stepper");
+  const legendEl   = document.getElementById("legend");
+  const gridAEl    = document.getElementById("gridA");
+  const vecBEl     = document.getElementById("vecB");
+  const vecXEl     = document.getElementById("vecX");
+  const inspector  = document.getElementById("inspector");
+  const dotCalc    = document.getElementById("dotCalc");
+  const memBar     = document.getElementById("memBar");
+  const memTitle   = document.getElementById("memTitle");
+  const ranksGrid  = document.getElementById("ranksGrid");
+  const codeBlock  = document.getElementById("codeBlock");
+  const explainBox = document.getElementById("explainBox");
+
+  function rankOfRow(row) {
+    const rpp = DIM / numProcs;
+    return Math.floor(row / rpp);
+  }
+
+  function renderStepper() {
+    stepperEl.innerHTML = "";
+    STEPS.forEach((s, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "step-pill" + (idx === currentStep ? " active" : "");
+      btn.textContent = s.pill;
+      btn.onclick = () => { stopPlay(); currentStep = idx; render(); };
+      stepperEl.appendChild(btn);
+    });
+  }
+
+  function renderLegend() {
+    const rpp = DIM / numProcs;
+    legendEl.innerHTML = "";
+    for (let r = 0; r < numProcs; r++) {
+      const start = r * rpp;
+      const end = start + rpp - 1;
+      const item = document.createElement("div");
+      item.className = "legend-item";
+      item.innerHTML = `<span class="dot" style="background:${COLORS[r].hex}"></span>
+        <span><strong>${COLORS[r].name}</strong>: filas ${start}..${end} (${rpp * DIM} doubles)</span>`;
+      legendEl.appendChild(item);
+    }
+  }
+
+  function renderMatrices() {
+    const rpp = DIM / numProcs;
+    const showSplit = currentStep >= 1;
+
+    gridAEl.innerHTML = "";
+    for (let i = 0; i < DIM; i++) {
+      const r = rankOfRow(i);
+      const rIdx = document.createElement("div");
+      rIdx.className = "row-idx" + (i === selectedRow ? " selected" : "");
+      rIdx.textContent = `f${i}`;
+      rIdx.title = `Fila ${i} (clic para inspeccionar)`;
+      rIdx.onclick = () => { selectedRow = i; render(); };
+      gridAEl.appendChild(rIdx);
+
+      for (let j = 0; j < DIM; j++) {
+        const cell = document.createElement("div");
+        cell.className = "cell" + (i === selectedRow ? " row-highlight" : "");
+        cell.textContent = i;
+        if (showSplit) {
+          cell.style.background = COLORS[r].bg;
+          cell.style.borderColor = (i === selectedRow) ? COLORS[r].hex : "transparent";
+        }
+        cell.onmouseenter = () => updateInspector(i, j);
+        cell.onclick = () => { selectedRow = i; selectedCol = j; render(); };
+        gridAEl.appendChild(cell);
+      }
+    }
+
+    vecBEl.innerHTML = "";
+    for (let j = 0; j < DIM; j++) {
+      const c = document.createElement("div");
+      c.className = "vec-cell";
+      c.textContent = "1";
+      c.title = `b[${j}] = 1`;
+      if (currentStep >= 2) {
+        c.style.borderColor = "#38bdf8";
+      }
+      vecBEl.appendChild(c);
+    }
+
+    vecXEl.innerHTML = "";
+    for (let i = 0; i < DIM; i++) {
+      const r = rankOfRow(i);
+      const c = document.createElement("div");
+      c.className = "vec-cell x-cell" + (i === selectedRow ? " active-x" : "");
+
+      const isComputed =
+        (currentStep === 3 && r === 0) ||
+        (currentStep === 3 && r > 0) ||
+        currentStep >= 4;
+
+      if (currentStep < 3) {
+        c.classList.add("empty");
+        c.textContent = "?";
+      } else if (currentStep === 3) {
+        c.textContent = i * DIM;
+        c.style.background = COLORS[r].bg;
+        c.style.borderColor = COLORS[r].hex;
+        c.title = r === 0 ? `Calculado en x[${i}] (Rank 0)` : `Calculado en x_local[${i % rpp}] (Rank ${r})`;
+      } else {
+        c.textContent = i * DIM;
+        c.style.background = COLORS[r].bg;
+        c.style.borderColor = COLORS[r].hex;
+        c.title = `x[${i}] = ${i * DIM} (recibido del Rank ${r}, delta = ${r * rpp})`;
+      }
+      c.onclick = () => { selectedRow = i; render(); };
+      vecXEl.appendChild(c);
+    }
+  }
+
+  function updateInspector(i, j) {
+    const rpp = DIM / numProcs;
+    const r = rankOfRow(i);
+    const idx1D = i * DIM + j;
+    const localRow = i % rpp;
+    const localIdx = localRow * DIM + j;
+
+    inspector.innerHTML = `
+      <span>Celda seleccionada: <span class="badge">A(${i}, ${j}) = ${i}</span></span>
+      <span>Índice 1D en Rank 0: <span class="badge">index = ${i} * 20 + ${j} = ${idx1D}</span></span>
+      <span>Dueño: <span class="badge" style="border-color:${COLORS[r].hex};color:${COLORS[r].hex}">${COLORS[r].name}</span></span>
+      <span>En su submatriz: <span class="badge">A_local[${localIdx}] (fila local ${localRow})</span></span>
+    `;
+  }
+
+  function renderDotCalc() {
+    const rpp = DIM / numProcs;
+    const i = selectedRow;
+    const r = rankOfRow(i);
+    const localRow = i % rpp;
+    const delta = r * rpp;
+    const res = i * DIM;
+    dotCalc.innerHTML =
+      `<strong style="color:${COLORS[r].hex}">Cálculo de la fila ${i} (${COLORS[r].name}):</strong><br>` +
+      `x[${i}] = A[${i*DIM}+0]·b[0] + A[${i*DIM}+1]·b[1] + ... + A[${i*DIM}+19]·b[19] = ` +
+      `(${i}×1) + (${i}×1) + ... [20 veces] = <strong>${res}</strong>` +
+      (r > 0
+        ? `<br><span style="color:#94a3b8">→ En Rank ${r} se guarda primero en <code>x_local[${localRow}] = ${res}</code> y luego Rank 0 lo coloca en <code>x[delta + ${localRow}] = x[${delta} + ${localRow}] = x[${i}]</code>.</span>`
+        : `<br><span style="color:#94a3b8">→ Rank 0 guarda el resultado directamente en <code>x[${i}] = ${res}</code>.</span>`);
+  }
+
+  function renderMemoryBar() {
+    const rpp = DIM / numProcs;
+    const elemsPerRank = rpp * DIM;
+    memBar.innerHTML = "";
+
+    if (currentStep === 0) {
+      memTitle.textContent = "Memoria 1D de A en Rank 0: 400 doubles contiguos (índices 0..399)";
+      const chunk = document.createElement("div");
+      chunk.className = "mem-chunk";
+      chunk.style.width = "100%";
+      chunk.style.background = "#38bdf8";
+      chunk.textContent = "A[0 .. 399] — 20 filas × 20 columnas = 400 doubles en Rank 0";
+      memBar.appendChild(chunk);
+      return;
+    }
+
+    memTitle.textContent = `Cómo se parte el arreglo 1D A[0..399] en ${numProcs} bloques de ${elemsPerRank} doubles (${rpp} filas × 20 cols):`;
+    for (let r = 0; r < numProcs; r++) {
+      const start = r * elemsPerRank;
+      const end = start + elemsPerRank - 1;
+      const chunk = document.createElement("div");
+      chunk.className = "mem-chunk";
+      chunk.style.width = `${100 / numProcs}%`;
+      chunk.style.background = COLORS[r].hex;
+      chunk.textContent = `R${r}: [${start}..${end}]`;
+      chunk.title = `Rank ${r}: ${elemsPerRank} doubles (filas ${r*rpp}..${(r+1)*rpp-1})`;
+      memBar.appendChild(chunk);
+    }
+  }
+
+  function renderRankCards() {
+    const rpp = DIM / numProcs;
+    const elemsPerRank = rpp * DIM;
+    ranksGrid.innerHTML = "";
+
+    for (let r = 0; r < numProcs; r++) {
+      const startRow = r * rpp;
+      const endRow = startRow + rpp - 1;
+      const startIdxA = r * elemsPerRank;
+      const delta = r * rpp;
+
+      const card = document.createElement("div");
+      card.className = "rank-card";
+      card.style.borderTopColor = COLORS[r].hex;
+
+      let status = "";
+      if (currentStep === 0) {
+        status = r === 0
+          ? "Inicializa <strong>A (400)</strong>, <strong>b (20)</strong> y <strong>x (20)</strong>."
+          : "Esperando mensajes en <code>MPI_Recv</code>...";
+      } else if (currentStep === 1) {
+        status = r === 0
+          ? `Calcula <code>rows_per_process = ${rpp}</code>. Se queda con filas <strong>0..${endRow}</strong>.`
+          : `Le corresponderán filas <strong>${startRow}..${endRow}</strong> (desde <code>A[${startIdxA}]</code>).`;
+      } else if (currentStep === 2) {
+        status = r === 0
+          ? `Envía <code>data={20,${rpp}}</code>, bloque de <code>A</code> (${elemsPerRank}) y <code>b</code> (20) a los demás.`
+          : `Recibe <code>data</code>, reserva <strong>A_local (${elemsPerRank})</strong> y <strong>b (20)</strong>.`;
+      } else if (currentStep === 3) {
+        status = r === 0
+          ? `Calcula <code>x[0..${endRow}]</code> = [${Array.from({length:rpp},(_,k)=>k*DIM).join(", ")}].`
+          : `Calcula <code>x_local[0..${rpp-1}]</code> = [${Array.from({length:rpp},(_,k)=>(startRow+k)*DIM).join(", ")}].`;
+      } else if (currentStep === 4) {
+        status = r === 0
+          ? `Recibe <code>x_local</code> de cada trabajador en <code>&amp;x[i * ${rpp}]</code>.`
+          : `Envía <code>x_local</code> (${rpp} doubles) → cae en <code>x[${delta}..${endRow}]</code>.`;
+      } else {
+        status = r === 0
+          ? `Tiene <strong>x[0..19]</strong> completo y lo imprime en pantalla.`
+          : `Trabajo terminado. Llama a <code>MPI_Finalize()</code>.`;
+      }
+
+      card.innerHTML = `
+        <h3>
+          <span style="color:${COLORS[r].hex}">${COLORS[r].name}</span>
+          <span class="badge">filas ${startRow}..${endRow}</span>
+        </h3>
+        <div>${status}</div>
+        <ul>
+          <li>Memoria de A: <strong>${r === 0 ? "400 doubles (completa)" : `${elemsPerRank} doubles (A_local)`}</strong></li>
+          <li>Memoria de b: <strong>20 doubles (completo)</strong></li>
+          <li>Offset en x (<code>delta</code>): <strong>${delta}</strong></li>
+        </ul>
+      `;
+      ranksGrid.appendChild(card);
+    }
+  }
+
+  function renderCodeAndExplanation() {
+    const rpp = DIM / numProcs;
+    const elems = rpp * DIM;
+
+    const snippets = [
+      // Paso 0
+      {
+        code: `<span class="kw">if</span> (rank == <span class="num">0</span>) {
+<span class="hl">    std::vector&lt;<span class="kw">double</span>&gt; A(<span class="num">20 * 20</span>); <span class="cmt">// 400 doubles</span>
+    std::vector&lt;<span class="kw">double</span>&gt; b(<span class="num">20</span>);      <span class="cmt">// 20 doubles</span>
+    std::vector&lt;<span class="kw">double</span>&gt; x(<span class="num">20</span>);      <span class="cmt">// resultado</span>
+    <span class="fn">inicializar</span>(A, b);</span>
+}
+
+<span class="cmt">// Dentro de inicializar():</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; <span class="num">20</span>; i++)
+    <span class="kw">for</span> (<span class="kw">int</span> j = <span class="num">0</span>; j &lt; <span class="num">20</span>; j++)
+        A[i * <span class="num">20</span> + j] = i;  <span class="cmt">// Fila i llena del número i</span>`,
+        explain: `<p><strong>¿Por qué un vector 1D de 400 elementos?</strong> En C++ + MPI necesitamos memoria contigua para enviar bloques completos con <code>MPI_Send</code>. Por eso la matriz 20×20 se guarda fila tras fila: la posición <code>(i, j)</code> vive en <code>index = i * 20 + j</code>.</p>
+        <p>Pasa el cursor sobre cualquier casilla de la matriz <strong>A</strong> para ver cómo coincide <code>(i, j)</code> con su índice 1D (de <code>0</code> a <code>399</code>).</p>`
+      },
+      // Paso 1
+      {
+        code: `<span class="hl"><span class="kw">int</span> rows_per_process = MATRIX_DIM / size; <span class="cmt">// 20 / ${numProcs} = ${rpp}</span></span>
+
+<span class="cmt">// Cada fila tiene 20 columnas, así que cada rank procesa:</span>
+<span class="cmt">//   ${rpp} filas × 20 cols = ${elems} doubles de A</span>
+<span class="cmt">//</span>
+<span class="cmt">// Bloque del rank i en A:</span>
+<span class="cmt">//   inicio = i * ${rpp} * 20 = i * ${elems}</span>`,
+        explain: `<p><strong>¿Qué significa "${rpp} filas cada uno"?</strong> La matriz tiene 20 filas en total. Con <code>-np ${numProcs}</code>, repartimos <code>20 / ${numProcs} = ${rpp}</code> filas a cada proceso.</p>
+        <p>Como cada fila tiene 20 números, cada proceso recibe <code>${rpp} × 20 = ${elems}</code> doubles. <strong>A NO se copia entera a todos</strong>: se corta en ${numProcs} tiras horizontales.</p>`
+      },
+      // Paso 2
+      {
+        code: `<span class="cmt">// En rank 0 (envía en orden: data -> A -> b):</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt; size; i++) {
+    std::vector&lt;<span class="kw">int</span>&gt; data = {<span class="num">20</span>, <span class="num">${rpp}</span>};
+<span class="hl">    <span class="fn">MPI_Send</span>(data.data(), <span class="num">2</span>, MPI_INT, i, <span class="num">0</span>, ...);
+    <span class="fn">MPI_Send</span>(&amp;buffer[i * <span class="num">${elems}</span>], <span class="num">${elems}</span>, MPI_DOUBLE, i, <span class="num">0</span>, ...);
+    <span class="fn">MPI_Send</span>(b.data(), <span class="num">20</span>, MPI_DOUBLE, i, <span class="num">0</span>, ...);</span>
+}
+
+<span class="cmt">// En rank != 0 (recibe en el MISMO orden):</span>
+<span class="fn">MPI_Recv</span>(data.data(), <span class="num">2</span>, MPI_INT, <span class="num">0</span>, <span class="num">0</span>, ...);
+std::vector&lt;<span class="kw">double</span>&gt; A_local(<span class="num">${elems}</span>);
+<span class="fn">MPI_Recv</span>(A_local.data(), <span class="num">${elems}</span>, MPI_DOUBLE, <span class="num">0</span>, <span class="num">0</span>, ...);
+<span class="fn">MPI_Recv</span>(b.data(), <span class="num">20</span>, MPI_DOUBLE, <span class="num">0</span>, <span class="num">0</span>, ...);`,
+        explain: `<p><strong>Orden obligatorio en MPI:</strong> Primero enviamos <code>data</code> (<code>{20, ${rpp}}</code>) para que el trabajador sepa cuánto espacio reservar en <code>A_local</code> (<code>${elems}</code> doubles) antes de recibir los datos de <code>A</code>.</p>
+        <p>El vector <strong>b sí se envía completo</strong> (20 doubles) a todos los ranks, porque multiplicar cualquier fila de 20 elementos requiere todos los elementos de <code>b</code>.</p>`
+      },
+      // Paso 3
+      {
+        code: `<span class="cmt">// Rank 0 calcula sus primeras ${rpp} filas directo en x:</span>
+<span class="fn">multiplicar_matriz_vector</span>(A, b, x, <span class="num">${rpp}</span>, <span class="num">20</span>);
+
+<span class="cmt">// Ranks 1..${numProcs-1} calculan su bloque en x_local:</span>
+<span class="fn">multiplicar_matriz_vector</span>(A_local, b, x_local, <span class="num">${rpp}</span>, <span class="num">20</span>);
+
+<span class="cmt">// Fórmula matemática -> bucle C++:</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; rows; i++) {
+    <span class="kw">double</span> suma = <span class="num">0</span>;
+<span class="hl">    <span class="kw">for</span> (<span class="kw">int</span> j = <span class="num">0</span>; j &lt; cols; j++)
+        suma += A[i * cols + j] * b[j];
+    x[i] = suma;</span>
+}`,
+        explain: `<p><strong>Aquí ocurre el paralelismo real:</strong> los ${numProcs} procesos ejecutan <code>multiplicar_matriz_vector</code> al mismo tiempo sobre sus ${rpp} filas.</p>
+        <p>Haz clic en cualquier fila <code>f0..f19</code> de la matriz para ver arriba su producto punto paso a paso.</p>`
+      },
+      // Paso 4
+      {
+        code: `<span class="cmt">// En cada trabajador (rank != 0):</span>
+<span class="fn">MPI_Send</span>(x_local.data(), <span class="num">${rpp}</span>, MPI_DOUBLE, <span class="num">0</span>, <span class="num">0</span>, ...);
+
+<span class="cmt">// En Rank 0 (recibe y pega cada pedazo en su lugar):</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt; size; i++) {
+<span class="hl">    <span class="kw">int</span> delta = i * rows_per_process; <span class="cmt">// ${rpp}, ${2*rpp}...</span>
+    <span class="fn">MPI_Recv</span>(&amp;x[delta], <span class="num">${rpp}</span>, MPI_DOUBLE, i, ...);</span>
+}`,
+        explain: `<p><strong>¿Qué es <code>delta</code>?</strong> Es el índice dentro de <code>x</code> (tamaño 20) donde empiezan los resultados del rank <code>i</code>.</p>
+        <p>Por ejemplo, con ${numProcs} procesos (${rpp} filas c/u): Rank 0 ya llenó <code>x[0..${rpp-1}]</code>; Rank 1 llega a <code>delta = ${rpp}</code> (<code>x[${rpp}..${2*rpp-1}]</code>), y así sucesivamente hasta llenar los 20 elementos.</p>`
+      },
+      // Paso 5
+      {
+        code: `<span class="hl">fmt::println(<span class="num">"x = Ab:"</span>);
+<span class="fn">imprimir_matriz</span>(x, <span class="num">1</span>, MATRIX_DIM);</span>
+
+<span class="cmt">// Salida esperada (20 elementos, i = 0..19):</span>
+<span class="cmt">// 0 20 40 60 80 100 120 140 160 180</span>
+<span class="cmt">// 200 220 240 260 280 300 320 340 360 380</span>
+
+<span class="fn">MPI_Finalize</span>();`,
+        explain: `<p><strong>¿Por qué termina en 380?</strong> Porque los índices de fila en C++ empiezan en <code>0</code> y terminan en <code>19</code> (20 filas en total). La última fila está llena de <code>19</code>s, y <code>19 × 20 = 380</code>.</p>
+        <p>¡Prueba cambiar el selector de <strong>Procesos (-np)</strong> arriba entre 2, 4 y 5 para ver cómo cambian <code>rows_per_process</code>, los bloques de memoria y <code>delta</code> mientras el resultado final <code>x</code> siempre es idéntico!</p>`
+      }
+    ];
+
+    codeBlock.innerHTML = snippets[currentStep].code;
+    explainBox.innerHTML = snippets[currentStep].explain;
+  }
+
+  function render() {
+    document.getElementById("stepTitle").textContent = STEPS[currentStep].title;
+    document.getElementById("stepSubtitle").textContent = STEPS[currentStep].subtitle;
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === STEPS.length - 1;
+
+    renderStepper();
+    renderLegend();
+    renderMatrices();
+    updateInspector(selectedRow, selectedCol);
+    renderDotCalc();
+    renderMemoryBar();
+    renderRankCards();
+    renderCodeAndExplanation();
+  }
+
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      playBtn.textContent = "▶ Reproducir";
+    }
+  }
+
+  prevBtn.onclick = () => { stopPlay(); if (currentStep > 0) { currentStep--; render(); } };
+  nextBtn.onclick = () => { stopPlay(); if (currentStep < STEPS.length - 1) { currentStep++; render(); } };
+  resetBtn.onclick = () => { stopPlay(); currentStep = 0; selectedRow = 5; selectedCol = 0; render(); };
+  playBtn.onclick = () => {
+    if (playTimer) {
+      stopPlay();
+      return;
+    }
+    if (currentStep === STEPS.length - 1) currentStep = 0;
+    playBtn.textContent = "⏸ Pausar";
+    render();
+    playTimer = setInterval(() => {
+      if (currentStep < STEPS.length - 1) {
+        currentStep++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }, 2800);
+  };
+  npSelect.onchange = () => {
+    stopPlay();
+    numProcs = parseInt(npSelect.value, 10);
+    render();
+  };
+
+  render();
+</script>
+</body>
+</html>
