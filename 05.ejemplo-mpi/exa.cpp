@@ -3,9 +3,7 @@
 #include <iostream>
 #include <sstream>
 
-int main(int argc, char** argv) {
-    MPI_Init(&argc, &argv);
-
+void ejecutar_exa() {
     int rango = 0;
     int procesos = 0;
     MPI_Comm_rank(MPI_COMM_WORLD, &rango);
@@ -31,7 +29,4 @@ int main(int argc, char** argv) {
     if (rango == raiz) {
         std::cout << "Suma total = " << suma_total << '\n';
     }
-
-    MPI_Finalize();
-    return 0;
 }
